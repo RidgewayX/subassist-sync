@@ -1,0 +1,33 @@
+import math
+import unittest
+
+from align_project import spoken
+from retime_subassist import FPS, frame, opacity_half, pack, shift_keys, unpack
+
+
+class TimingTests(unittest.TestCase):
+    def test_curves_keep_values_and_translate_handles(self):
+        before = '[0] = { 0.5, RH = { 0.333333, 0.6 } }, [2] = { 1, LH = { 1.66667, 0.9 } }'
+        self.assertEqual(shift_keys(before, 3),
+                         '[3] = { 0.5, RH = { 3.333333, 0.6 } }, [5] = { 1, LH = { 4.66667, 0.9 } }')
+
+    def test_entrance_can_start_before_first_comp_frame(self):
+        shifted = shift_keys('[0] = { 0 }, [3] = { 1 }', -2)
+        self.assertEqual(shifted, '[-2] = { 0 }, [1] = { 1 }')
+        self.assertEqual(opacity_half(shifted), 1)
+
+    def test_fractional_frame_rate(self):
+        self.assertEqual(frame(20.0), 480)
+        self.assertTrue(math.isclose(480/FPS, 20.02))
+
+    def test_graph_archive_round_trip(self):
+        representation = (b"synthetic-prefix", "Composition { Rate = 23.976 }", "{ Text1 = TextPlus {} }")
+        self.assertEqual(unpack(pack(*representation)), representation)
+
+    def test_spoken_numerals_are_only_alignment_input(self):
+        self.assertEqual(spoken("80-20"), ["eighty", "twenty"])
+        self.assertEqual(spoken("20%."), ["twenty", "percent."])
+
+
+if __name__ == "__main__":
+    unittest.main()

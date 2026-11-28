@@ -1,0 +1,104 @@
+package,version,license_expression,license_classifiers,license_files,review
+aiohappyeyeballs,2.7.1,PSF-2.0,License :: OSI Approved :: Python Software Foundation License,LICENSE,See upstream terms before redistribution
+aiohttp,3.14.5,Apache-2.0 AND MIT,,LICENSE | LICENSE.txt,SPDX expression from installed metadata
+aiosignal,1.4.0,Apache 2.0,License :: OSI Approved :: Apache Software License,LICENSE,See upstream terms before redistribution
+alembic,1.20.1,MIT,,LICENSE,SPDX expression from installed metadata
+asteroid-filterbanks,0.4.0,MIT,License :: OSI Approved :: MIT License,LICENSE,See upstream terms before redistribution
+attrs,26.1.0,MIT,,LICENSE,SPDX expression from installed metadata
+av,19.0.2,BSD-3-Clause,,AUTHORS.cpython-312.pyc | AUTHORS.py | AUTHORS.rst | LICENSE.txt,SPDX expression from installed metadata
+certifi,2026.11.20,MPL-2.0,License :: OSI Approved :: Mozilla Public License 2.0 (MPL 2.0),LICENSE,See upstream terms before redistribution
+charset-normalizer,3.5.3,MIT,,LICENSE,See upstream terms before redistribution
+click,8.5.1,BSD-3-Clause,,LICENSE.txt,SPDX expression from installed metadata
+cloudpickle,3.1.3,BSD-3-Clause,,LICENSE,SPDX expression from installed metadata
+colorlog,6.12.0,MIT License,License :: OSI Approved :: MIT License,LICENSE,See upstream terms before redistribution
+contourpy,1.4.0,BSD-3-Clause,,LICENSE,SPDX expression from installed metadata
+ctranslate2,4.9.1,MIT,,,See upstream terms before redistribution
+cycler,0.12.1,"Copyright (c) 2015, matplotlib project",License :: OSI Approved :: BSD License,LICENSE,See upstream terms before redistribution
+defusedxml,0.7.1,PSFL,License :: OSI Approved :: Python Software Foundation License,LICENSE,See upstream terms before redistribution
+einops,0.8.2,MIT,License :: OSI Approved :: MIT License,LICENSE,See upstream terms before redistribution
+faster-whisper,1.2.1,MIT,License :: OSI Approved :: MIT License,LICENSE,See upstream terms before redistribution
+filelock,4.3.2,MIT,,LICENSE,SPDX expression from installed metadata
+flatbuffers,25.12.19,Apache 2.0,License :: OSI Approved :: Apache Software License,,See upstream terms before redistribution
+fonttools,4.69.1,MIT,,LICENSE | LICENSE.external,See upstream terms before redistribution
+frozenlist,1.8.0,Apache-2.0,,LICENSE,See upstream terms before redistribution
+fsspec,2026.9.0,BSD-3-Clause,,LICENSE,SPDX expression from installed metadata
+googleapis-common-protos,1.76.0,Apache-2.0,,LICENSE,SPDX expression from installed metadata
+grpcio,1.85.4,Apache-2.0,,LICENSE,SPDX expression from installed metadata
+hf-xet,1.8.0,Apache-2.0,License :: OSI Approved :: Apache Software License,LICENSE,SPDX expression from installed metadata
+huggingface_hub,0.36.2,Apache,License :: OSI Approved :: Apache Software License,LICENSE,See upstream terms before redistribution
+idna,3.20,BSD-3-Clause,,LICENSE.md,SPDX expression from installed metadata
+Jinja2,3.1.6,,License :: OSI Approved :: BSD License,LICENSE.txt,See upstream terms before redistribution
+joblib,1.6.0,BSD-3-Clause,,LICENSE.txt,SPDX expression from installed metadata
+julius,0.2.8,MIT License,License :: OSI Approved :: MIT License,LICENSE,See upstream terms before redistribution
+kiwisolver,1.5.1,=========================,License :: OSI Approved :: BSD License,LICENSE,See upstream terms before redistribution
+lightning,2.6.6,Apache-2.0,License :: OSI Approved :: Apache Software License,LICENSE,See upstream terms before redistribution
+lightning-utilities,0.15.3,Apache-2.0,,LICENSE,See upstream terms before redistribution
+Mako,1.4.3,MIT,,LICENSE,SPDX expression from installed metadata
+markdown-it-py,4.3.0,,License :: OSI Approved :: MIT License,LICENSE | LICENSE.markdown-it,See upstream terms before redistribution
+MarkupSafe,3.0.4,BSD-3-Clause,,LICENSE.txt,SPDX expression from installed metadata
+matplotlib,3.11.2,License agreement for matplotlib versions 1.3.0 and later,License :: OSI Approved :: Python Software Foundation License,LICENSE,See upstream terms before redistribution
+mdurl,0.1.2,,License :: OSI Approved :: MIT License,LICENSE,See upstream terms before redistribution
+mpmath,1.3.0,BSD,License :: OSI Approved :: BSD License,LICENSE,See upstream terms before redistribution
+multidict,7.2.1,Apache-2.0,,LICENSE,SPDX expression from installed metadata
+narwhals,2.29.0,MIT,,LICENSE.md,SPDX expression from installed metadata
+networkx,3.7,BSD-3-Clause,,LICENSE.txt,SPDX expression from installed metadata
+nltk,3.10.4,"Apache License, Version 2.0",License :: OSI Approved :: Apache Software License,AUTHORS.md | LICENSE.txt | README.md,See upstream terms before redistribution
+numpy,2.5.5,BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0,,COPYING | LICENSE | LICENSE.md | LICENSE.txt | dragon4_LICENSE.txt,SPDX expression from installed metadata
+omegaconf,2.4.0,,License :: OSI Approved :: BSD License,LICENSE | LICENSE-antlr4,See upstream terms before redistribution
+onnxruntime,1.32.0,MIT License,License :: OSI Approved :: MIT License,,See upstream terms before redistribution
+opentelemetry-api,1.45.2,Apache-2.0,,LICENSE,SPDX expression from installed metadata
+opentelemetry-exporter-http-transport,0.66b2,Apache-2.0,,LICENSE,SPDX expression from installed metadata
+opentelemetry-exporter-otlp,1.45.2,Apache-2.0,,LICENSE,SPDX expression from installed metadata
+opentelemetry-exporter-otlp-common,0.66b2,Apache-2.0,,LICENSE,SPDX expression from installed metadata
+opentelemetry-exporter-otlp-proto-common,1.45.2,Apache-2.0,,LICENSE,SPDX expression from installed metadata
+opentelemetry-exporter-otlp-proto-grpc,1.45.2,Apache-2.0,,LICENSE,SPDX expression from installed metadata
+opentelemetry-exporter-otlp-proto-http,1.45.2,Apache-2.0,,LICENSE,SPDX expression from installed metadata
+opentelemetry-proto,1.45.2,Apache-2.0,,LICENSE,SPDX expression from installed metadata
+opentelemetry-sdk,1.45.2,Apache-2.0,,LICENSE,SPDX expression from installed metadata
+opentelemetry-semantic-conventions,0.66b2,Apache-2.0,,LICENSE,SPDX expression from installed metadata
+optuna,5.1.0,,License :: OSI Approved :: MIT License,LICENSE | LICENSE_THIRD_PARTY,See upstream terms before redistribution
+packaging,26.4,Apache-2.0 OR BSD-2-Clause,,LICENSE | LICENSE.APACHE | LICENSE.BSD,SPDX expression from installed metadata
+pandas,3.1.1,BSD-3-Clause,,BOTTLENECK_LICENCE | DATEUTIL_LICENSE | HAVEN_LICENSE | HAVEN_MIT | KLIB_LICENSE | LICENSE | LICENSE-APACHE | LICENSE-BOOST | LICENSE-MIT | MUSL_LICENSE | NUMPY_LICENSE | PACKAGING_LICENSE | PSF_LICENSE | PYPERCLIP_LICENSE | PYUPGRADE_LICENSE | SAS7BDAT_LICENSE | STATSBASE_JL_LICENSE | ULTRAJSON_LICENSE | XSIMD_LICENSE,SPDX expression from installed metadata
+pillow,13.0.0,MIT-CMU,,LICENSE,SPDX expression from installed metadata
+pip,24.2,MIT,License :: OSI Approved :: MIT License,LICENSE.txt,See upstream terms before redistribution
+primePy,1.3,UNKNOWN,License :: OSI Approved :: MIT License,,See upstream terms before redistribution
+propcache,0.5.4,Apache-2.0,,LICENSE | NOTICE,See upstream terms before redistribution
+protobuf,7.36.2,3-Clause BSD License,,LICENSE,See upstream terms before redistribution
+pyannote-audio,4.1.1,MIT,,LICENSE,SPDX expression from installed metadata
+pyannote-core,6.1.0,,,LICENSE,See upstream terms before redistribution
+pyannote-database,6.3.0,,,LICENSE,See upstream terms before redistribution
+pyannote-metrics,4.2.0,,,LICENSE,See upstream terms before redistribution
+pyannote-pipeline,4.1.0,,,LICENSE,See upstream terms before redistribution
+pyannoteai-sdk,0.4.0,,,LICENSE,See upstream terms before redistribution
+Pygments,2.21.0,BSD-2-Clause,,AUTHORS | LICENSE,SPDX expression from installed metadata
+pyparsing,3.3.3,MIT,,LICENSE,SPDX expression from installed metadata
+python-dateutil,4.0.0,BSD-3-Clause,,AUTHORS.md | LICENSE,SPDX expression from installed metadata
+pytorch-lightning,2.6.6,Apache-2.0,License :: OSI Approved :: Apache Software License,LICENSE,See upstream terms before redistribution
+pytorch-metric-learning,2.9.0,UNKNOWN,License :: OSI Approved :: MIT License,LICENSE,See upstream terms before redistribution
+PyYAML,6.0.4,MIT,License :: OSI Approved :: MIT License,LICENSE,See upstream terms before redistribution
+regex,2026.11.25,Apache-2.0 AND CNRI-Python,,LICENSE.txt,SPDX expression from installed metadata
+requests,2.34.2,Apache-2.0,License :: OSI Approved :: Apache Software License,LICENSE | NOTICE,See upstream terms before redistribution
+rich,15.0.0,MIT,License :: OSI Approved :: MIT License,LICENSE,See upstream terms before redistribution
+safetensors,0.8.0,,License :: OSI Approved :: Apache Software License,LICENSE,See upstream terms before redistribution
+scikit-learn,1.9.1,BSD-3-Clause,,COPYING,SPDX expression from installed metadata
+scipy,1.18.1,"Copyright (c) 2001-2002 Enthought, Inc. 2003, SciPy Developers.",License :: OSI Approved :: BSD License,LICENSE.txt,See upstream terms before redistribution
+setuptools,84.2.1,MIT,,LICENSE | LICENSE.APACHE | LICENSE.BSD | LICENSE.txt,SPDX expression from installed metadata
+sortedcontainers,2.4.0,Apache 2.0,License :: OSI Approved :: Apache Software License,LICENSE,See upstream terms before redistribution
+SQLAlchemy,2.1.9,MIT,,AUTHORS | LICENSE,SPDX expression from installed metadata
+sympy,1.14.0,BSD,License :: OSI Approved :: BSD License,AUTHORS | LICENSE,See upstream terms before redistribution
+threadpoolctl,3.8.0,BSD-3-Clause,,LICENSE,SPDX expression from installed metadata
+tokenizers,0.22.2,,License :: OSI Approved :: Apache Software License,,See upstream terms before redistribution
+torch,2.8.0,BSD-3-Clause,License :: OSI Approved :: BSD License,LICENSE | NOTICE,See upstream terms before redistribution
+torch-audiomentations,0.12.0,MIT,License :: OSI Approved :: MIT License,LICENSE,See upstream terms before redistribution
+torch_pitch_shift,1.2.5,,License :: OSI Approved :: MIT License,LICENSE,See upstream terms before redistribution
+torchaudio,2.8.0,,License :: OSI Approved :: BSD License,LICENSE,See upstream terms before redistribution
+torchcodec,0.7.0,,,LICENSE,See upstream terms before redistribution
+torchmetrics,1.9.0,Apache-2.0,License :: OSI Approved :: Apache Software License,LICENSE,See upstream terms before redistribution
+torchvision,0.23.0,BSD,,LICENSE,See upstream terms before redistribution
+tqdm,4.70.1,MPL-2.0 AND MIT,,LICENCE,See upstream terms before redistribution
+transformers,4.57.6,Apache 2.0 License,License :: OSI Approved :: Apache Software License,LICENSE,See upstream terms before redistribution
+typing_extensions,4.16.0,PSF-2.0,,LICENSE,SPDX expression from installed metadata
+tzdata,2026.6,Apache-2.0,,LICENSE | LICENSE_APACHE,See upstream terms before redistribution
+urllib3,2.8.0,MIT,,LICENSE.txt,SPDX expression from installed metadata
+whisperx,3.8.6,BSD-2-Clause,,LICENSE,See upstream terms before redistribution
+yarl,1.25.1,Apache-2.0,,LICENSE | NOTICE,See upstream terms before redistribution

@@ -1,0 +1,17 @@
+#!/bin/bash
+set -euo pipefail
+repository="$(cd "$(dirname "$0")/.." && pwd)"
+destination="${1:?Supply a destination directory}"
+mkdir -p "$destination"
+app="$destination/SubAssist Sync Installer.app"
+test ! -e "$app"
+osacompile -o "$app" "$repository/installer/Installer.applescript"
+payload="$app/Contents/Resources/payload"
+mkdir -p "$payload/installer"
+cp -R "$repository/src" "$repository/resolve" "$repository/config" "$payload/"
+cp "$repository/VERSION" "$payload/"
+cp "$repository/installer/manage.py" "$payload/installer/"
+/usr/libexec/PlistBuddy -c 'Add :CFBundleIdentifier string com.ridgewayx.subassist-sync.installer' "$app/Contents/Info.plist"
+/usr/libexec/PlistBuddy -c 'Add :CFBundleShortVersionString string 1.0.0' "$app/Contents/Info.plist"
+codesign --force --sign - "$app"
+codesign --verify --strict "$app"

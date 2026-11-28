@@ -1,0 +1,13 @@
+# SubAssist Sync
+
+Internal RidgewayX utility that improves word timing in existing SubAssist Text+ captions using local WhisperX forced alignment. Resolve opens an editable corrected project copy.
+
+## Install and use
+
+Download the installer from the private release, then follow the [installation guide](docs/INSTALL.md). Save the timeline after sending SubAssist captions as one editable Text+ clip per caption. In Resolve choose **Workspace → Scripts → SubAssist Sync - Correct Word Timing**. Continue editing when the WhisperX project copy opens.
+
+## Maintain
+
+Read [MASTER_CONTEXT.md](MASTER_CONTEXT.md) before changes. Update it when behavior, supported environments, dependencies, or recovery steps change. See the [developer guide](docs/DEVELOPMENT.md), [troubleshooting](docs/TROUBLESHOOTING.md), [verification record](docs/TEST_RESULTS.md), and [dependency notices](docs/THIRD_PARTY.md).
+
+This repository is for private RidgewayX use. RidgewayX has not granted a public software licence. Resolve, SubAssist, their artwork, project exports, and application bundles are excluded.

@@ -1,0 +1,45 @@
+# Master project context
+
+Update this document with every significant change, including tested versions, dependencies, timing behavior, installation paths and recovery.
+
+## Objective and history
+
+SubAssist v0.1.8 already generated editable animated Text+ in Resolve Free. Word timings were visibly early or late. On PROMO, the difference was larger than fractional frame-rate rounding or the 1–2-frame entrance fade. SubAssist accepts subtitle cues, but an import that replaces timings inside existing caption groups was not established. The approved approach applies WhisperX timing after SubAssist bakes its existing curves.
+
+A 20-second comparison was approved before full-length validation. v1.0.0 preserves the three installed Python modules and Resolve Lua menu script byte for byte. Packaging adds a graphical installer, version metadata, tests, and documentation around them.
+
+## Architecture and decisions
+
+- `resolve/` owns the Resolve workflow. It exports a saved snapshot, loads a temporary project copy, renders timeline audio in the temporary project, signals a private local queue, then imports and opens a corrected copy. Resolve Free exposed the H.264 render API in testing. The audio carrier is extracted to 16 kHz mono PCM using the installed SubAssist FFmpeg.
+- `src/worker.py` handles the local queue and publishes a verified project export. The on-demand LaunchAgent stays registered for the current macOS user. Normal editing uses no manual Python or timing-file steps.
+- `src/align_project.py` reads the active timeline's existing word layers, folds spoken numerals for alignment, and uses overlapping caption context with CPU English wav2vec2. Audio is processed locally.
+- `src/retime_subassist.py` reads title and caption group data from Resolve project exports. It uses the true composition frame rate, moves baked size and opacity curves including handle times, and verifies each first half-opacity frame. The utility edits a new export, with the source project and media files left intact.
+- `installer/` contains an AppleScript app front end and a per-user deployment backend. The installer chooses pinned dependencies and hash-checks downloaded acoustic and tokenizer data. Source and runtime constants live in `config/`.
+- Worker and per-job logs live in the per-user application-support directory. `docs/` documents usage, recovery, licence boundaries, and verification. `tests/` contains synthetic regression coverage.
+
+## Exact working baseline
+
+| Component | Tested value |
+| --- | --- |
+| Platform | Apple silicon arm64, macOS 26.7.3 build 25G342 |
+| Resolve | DaVinci Resolve Free 21.2.0 build 21.2.00006 |
+| SubAssist | anukalp.wip SubAssist 0.1.8, publisher's per-user layout |
+| Runtime | CPython 3.12.5; WhisperX 3.8.6; PyTorch and TorchAudio 2.8.0 |
+| Alignment | TorchAudio WAV2VEC2_ASR_BASE_960H, NLTK punkt_tab, English on CPU |
+| PROMO timebase | 24000/1001 fps |
+
+The full dependency inventory is pinned in `config/requirements.lock`. Model and tokenizer SHA-256 values are in `config/dependencies.json`. The production files' SHA-256 values are in `docs/BASELINE-SHA256.txt`. A local backup contains the exact installed virtual environment, weights, tokenizer, source, and that machine's registration plist. Keep that backup with internal backups. It is deliberately excluded from distributed assets.
+
+## Tests and limitations
+
+[Verification record](docs/TEST_RESULTS.md) documents the approved PROMO outcome and installer checks. Test with an original-made or otherwise authorized fixture and compare XML/curve metadata and rendered playback independently. Avoid committing footage and project databases. Use isolated installer homes for maintenance tests.
+
+Verified scope is English, one editable 2D Text+ layer per word within each caption clip, a single named SubAssist track on the active timeline, and PROMO's size/opacity animation family. Other styles, 3D, separate word tracks, languages, macOS builds, processors, and Resolve/SubAssist versions need validation before support claims. Export formats are Resolve implementation details and may change. Two incomplete PROMO fades were restored from a same-caption peer.
+
+## Installation and recovery
+
+Use the named [private v1.0.0 release](https://github.com/RidgewayX/subassist-sync/releases/tag/v1.0.0) and the [installation guide](docs/INSTALL.md). Preserve corrected project exports separately before a machine reset. Install the supported vendor apps and official Python 3.12 before running the installer. Use the same release installer to restore integration after a Resolve reinstall. Install updates manually after a duplicate-project smoke test. See [Troubleshooting and recovery](docs/TROUBLESHOOTING.md).
+
+## Future maintenance
+
+Developer ID signing and notarization are the remaining distribution gate. Use real-device testing before broadening supported looks or changing the Resolve export parser. A documented SubAssist word-timing handoff would remove the need for post-bake archive processing. Keep private release artifacts free of proprietary binaries, production media, personal locations, and credentials.

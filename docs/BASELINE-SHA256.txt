@@ -1,0 +1,7 @@
+f2f7cab54da47a894d2e8c995aca392cdc4dd36425bf159890ef8ac8c25f2521  ./align_project.py
+612f24cf6be89bfc9ca2c7f865a0867d327b92ac35033057cd627253c78f0c79  ./retime_subassist.py
+9fa0c76a7505ee1f60fa18fb4fac23e86428733d4450a87f54df6b312dbf15f7  ./worker.py
+e5c8817076b27627c3b360b8ca36dbc68e4a800d4c7564a94b226ca20e7b6d36  ./SubAssist Sync - Correct Word Timing.lua
+f9e4f508d71cfc82d83cafb9c2b83088dedec822a1b27420745d6f9c9926a070  ./local.subassist-sync.worker.plist
+182865e4cdf16bacfa81f50e646749022a4a71e59b077d9b46c910c52f19d344  ./requirements.lock
+488fd4f16de84438ffc945334278c1b9fb9b7159a806c1080b16111a958c945d  ./models/hub/checkpoints/wav2vec2_fairseq_base_ls960_asr_ls960.pth

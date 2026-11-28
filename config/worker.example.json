@@ -1,0 +1,11 @@
+{
+  "Label": "local.subassist-sync.worker",
+  "ProgramArguments": [
+    "<runtime>/venv/bin/python", "-B", "-u", "<runtime>/worker.py"
+  ],
+  "QueueDirectories": ["<runtime>/queue"],
+  "RunAtLoad": true,
+  "ProcessType": "Background",
+  "StandardOutPath": "<runtime>/Worker.log",
+  "StandardErrorPath": "<runtime>/Worker.log"
+}
