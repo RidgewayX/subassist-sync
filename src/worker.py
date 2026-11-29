@@ -14,7 +14,8 @@ ROOT = Path(__file__).resolve().parent
 QUEUE = ROOT / "queue"
 JOBS = ROOT / "jobs"
 EXPORTS = ROOT / "Corrected Projects"
-FFMPEG = Path.home() / "Applications/anukalp.wip SubAssist.app/Contents/MacOS/ffmpeg"
+FFMPEG = Path(os.environ.get("SUBASSIST_SYNC_FFMPEG") or
+              Path.home() / "Applications/anukalp.wip SubAssist.app/Contents/MacOS/ffmpeg")
 
 
 def handle(job):

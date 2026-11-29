@@ -17,8 +17,21 @@ local function main()
         end
     end
     assert(has_caption_track, "Send captions as one editable Text+ clip per caption from SubAssist first.")
-    local root = os.getenv("HOME") .. "/Library/Application Support/SubAssist Sync"
+    local windows = package.config:sub(1,1) == "\\"
+    local root
+    if windows then
+        root = assert(os.getenv("APPDATA"), "APPDATA is unavailable") .. "/SubAssist Sync"
+    else
+        root = assert(os.getenv("HOME"), "HOME is unavailable") .. "/Library/Application Support/SubAssist Sync"
+    end
     assert(bmd.fileexists(root .. "/installed.flag"), "The local SubAssist Sync worker is missing.")
+    if windows then
+        local ready = io.open(root .. "/worker.ready", "r")
+        local heartbeat = ready and tonumber(ready:read("*a"))
+        if ready then ready:close() end
+        assert(heartbeat and math.abs(os.time() - heartbeat) < 15,
+               "Open Start Worker.cmd first and wait for 'ready'. The worker may already be busy.")
+    end
     local stamp = os.date("%Y%m%d-%H%M%S") .. "-" .. tostring(bmd.createuuid()):gsub("%-", ""):lower():sub(1,8)
     local directory = root .. "/jobs/" .. stamp
     local snapshot = root .. "/jobs/" .. stamp .. "-source.drp"
@@ -63,7 +76,10 @@ local function main()
     local status = copy:GetRenderJobStatus(render_job) or {}
     assert(bmd.fileexists(root .. "/jobs/" .. stamp .. "-audio." .. extension), "Audio render did not produce an audio file. " .. tostring(status.JobStatus))
     local marker = root .. "/queue/" .. stamp .. ".drp"
-    assert(manager:ExportProject(scratch, marker), "Could not hand the job to the local worker.")
+    -- Publish only after export closes; a polling worker must not claim a partial file.
+    local pending = root .. "/queue/" .. stamp .. ".pending.drp"
+    assert(manager:ExportProject(scratch, pending), "Could not hand the job to the local worker.")
+    assert(os.rename(pending, marker), "Could not publish the local worker job.")
     deadline = bmd.gettime() + 1800
     while not bmd.fileexists(directory .. "/done.flag") do
         assert(not bmd.fileexists(directory .. "/failed.flag"), "Local alignment stopped. See " .. directory .. "/Error.txt")

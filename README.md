@@ -4,6 +4,10 @@ Internal RidgewayX utility that improves word timing in existing SubAssist Text+
 
 ## Install and use
 
+**Windows 11 compatibility candidate:** see [Windows setup and validation](docs/WINDOWS.md).
+For combining this with another active fix, see [merge notes](docs/MERGE-WINDOWS.md).
+The original macOS installation instructions remain below.
+
 Download the installer from the private release, then follow the [installation guide](docs/INSTALL.md). Save the timeline after sending SubAssist captions as one editable Text+ clip per caption. In Resolve choose **Workspace → Scripts → SubAssist Sync - Correct Word Timing**. Continue editing when the WhisperX project copy opens.
 
 ## Maintain

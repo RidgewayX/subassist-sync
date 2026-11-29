@@ -1,5 +1,18 @@
 # Master project context
 
+## Windows compatibility candidate (2026-11-29)
+
+The Windows adaptation is additive: `installer/windows.py`, a locked polling
+worker, CMD launchers, Windows dependency overlay and regression tests. Windows
+uses `%APPDATA%/SubAssist Sync` and an explicitly configured/discovered FFmpeg.
+Shared changes are limited to the worker FFmpeg override and Lua platform paths,
+worker-readiness check, and atomic queue marker publication. The alignment and
+retiming engines and Mac installer remain byte-identical to the supplied archive.
+See [Windows setup and verification](docs/WINDOWS.md) for the tested boundaries
+and [merge notes](docs/MERGE-WINDOWS.md) for integrating concurrent workplace fixes.
+This is not an end-to-end validated Windows release; the baseline below describes
+the original Mac project history, not new Windows validation.
+
 Update this document with every significant change, including tested versions, dependencies, timing behavior, installation paths and recovery.
 
 ## Objective and history
