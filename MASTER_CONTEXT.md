@@ -2,6 +2,13 @@
 
 ## Windows compatibility candidate (2026-11-29)
 
+Installer follow-up: Windows setup/diagnostics now saves per-attempt logs,
+streams child-process errors into them, and retries transient asset-download
+failures up to three attempts. Source comparison tolerates Git LF/CRLF conversion
+but still detects content changes. Python 3.12.10 runtime diagnostics and model
+loading passed locally. The initial two reported setup failures had no logs;
+their original cause is unconfirmed. Real Resolve correction remains unverified.
+
 The Windows adaptation is additive: `installer/windows.py`, a locked polling
 worker, CMD launchers, Windows dependency overlay and regression tests. Windows
 uses `%APPDATA%/SubAssist Sync` and an explicitly configured/discovered FFmpeg.

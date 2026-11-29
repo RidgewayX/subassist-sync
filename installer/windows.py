@@ -1,6 +1,9 @@
 """Per-user Windows setup; the original macOS installer is intentionally separate."""
 import argparse
+from contextlib import redirect_stdout, redirect_stderr
+from datetime import datetime
 import hashlib
+import http.client
 import json
 import os
 from pathlib import Path, PurePosixPath
@@ -10,6 +13,9 @@ import struct
 import subprocess
 import sys
 import tempfile
+import time
+import traceback
+import urllib.error
 import urllib.request
 import zipfile
 
@@ -24,6 +30,31 @@ MENU = "SubAssist Sync - Correct Word Timing.lua"
 def sha(path):
     with path.open("rb") as file:
         return hashlib.file_digest(file, "sha256").hexdigest()
+
+
+def same_source(installed, source):
+    """Git's Windows checkout conversion is not a source-code modification."""
+    return (installed.is_file() and source.is_file() and
+            installed.read_bytes().replace(b"\r\n", b"\n") ==
+            source.read_bytes().replace(b"\r\n", b"\n"))
+
+
+def download_asset(url, destination):
+    for attempt in range(1, 4):
+        try:
+            with urllib.request.urlopen(url, timeout=60) as response, destination.open("wb") as output:
+                if not response.url.startswith("https://"):
+                    raise ValueError("Asset download redirected outside HTTPS")
+                shutil.copyfileobj(response, output)
+            return
+        except (urllib.error.URLError, TimeoutError, ConnectionError, http.client.IncompleteRead) as error:
+            # Do not retry missing assets, authentication errors, or integrity errors.
+            if isinstance(error, urllib.error.HTTPError) and error.code not in {408, 429, 500, 502, 503, 504}:
+                raise
+            if attempt == 3:
+                raise
+            print(f"Download interrupted ({error}); retrying in {attempt * 2}s ({attempt}/3).", flush=True)
+            time.sleep(attempt * 2)
 
 
 def extract_tokenizer(archive, parent):
@@ -45,10 +76,7 @@ def asset(key, root):
     with tempfile.TemporaryDirectory(dir=root, prefix="download-") as temporary:
         download = Path(temporary) / "asset"
         print(f"Downloading {key}...", flush=True)
-        with urllib.request.urlopen(settings["url"], timeout=60) as response, download.open("wb") as output:
-            if not response.url.startswith("https://"):
-                raise ValueError("Asset download redirected outside HTTPS")
-            shutil.copyfileobj(response, output)
+        download_asset(settings["url"], download)
         if sha(download) != settings["sha256"]:
             raise ValueError(f"SHA-256 verification failed for {key}")
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -59,7 +87,21 @@ def asset(key, root):
 
 
 def run(*args, **kwargs):
-    subprocess.run([str(arg) for arg in args], check=True, **kwargs)
+    command = [str(arg) for arg in args]
+    if "stdout" in kwargs:
+        result = subprocess.run(command, stderr=subprocess.PIPE, text=True, errors="replace", **kwargs)
+        if result.stderr:
+            print(result.stderr, end="", flush=True)
+        result.check_returncode()
+        return
+    # Forward pip/model errors to both the terminal and the per-attempt log.
+    with subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                          text=True, errors="replace", **kwargs) as process:
+        for line in process.stdout:
+            print(line, end="", flush=True)
+        result = process.wait()
+    if result:
+        raise subprocess.CalledProcessError(result, command)
 
 
 def report(root):
@@ -132,9 +174,9 @@ def main():
                 raise ValueError("Integration is not installed. Run Install.cmd.")
             for source in (PAYLOAD / "src").glob("*.py"):
                 installed = root / source.name
-                if not installed.is_file() or sha(installed) != sha(source):
+                if not same_source(installed, source):
                     raise ValueError(f"Installed source differs: {source.name}. Run Install.cmd.")
-            if sha(menu) != sha(PAYLOAD / "resolve" / MENU):
+            if not same_source(menu, PAYLOAD / "resolve" / MENU):
                 raise ValueError("Resolve menu differs from this package. Run Install.cmd.")
             report(root)
             print("Windows runtime checks passed. Start Worker.cmd before using the Resolve menu.")
@@ -148,12 +190,15 @@ def main():
             (root / directory).mkdir(exist_ok=True)
         python = root / "venv/Scripts/python.exe"
         if not python.is_file():
+            print("Creating Python environment...", flush=True)
             run(sys.executable, "-m", "venv", root / "venv")
         # Build in its final location: Windows virtual environments are not relocatable.
+        print("Installing Python dependencies...", flush=True)
         run(python, "-m", "pip", "install", "--disable-pip-version-check", "--only-binary=:all:",
             "-r", PAYLOAD / "config/requirements-windows.lock")
         asset("model", root)
         asset("tokenizer", root)
+        print("Checking dependencies and loading the English alignment model...", flush=True)
         report(root)
         for source in (PAYLOAD / "src").glob("*.py"):
             shutil.copyfile(source, root / source.name)
@@ -165,9 +210,42 @@ def main():
         print("Installed. Restart Resolve, open Start Worker.cmd, then use Workspace > Scripts > SubAssist Sync.")
 
 
-if __name__ == "__main__":
+class Tee:
+    def __init__(self, terminal, log):
+        self.terminal, self.log = terminal, log
+
+    def write(self, text):
+        self.log.write(text)
+        self.log.flush()
+        return self.terminal.write(text)
+
+    def flush(self):
+        self.log.flush()
+        self.terminal.flush()
+
+
+def logged_main():
+    """Keep each attempt, including subprocess output and unexpected tracebacks."""
     try:
-        main()
-    except (OSError, ValueError, RuntimeError, KeyError, zipfile.BadZipFile, subprocess.CalledProcessError) as error:
-        print(f"SubAssist Sync: {error}", file=sys.stderr)
-        raise SystemExit(1)
+        directory = Path(os.environ["APPDATA"]) / "SubAssist Sync/setup-logs"
+        directory.mkdir(parents=True, exist_ok=True)
+        path = directory / (datetime.now().strftime("%Y%m%d-%H%M%S-%f") + f"-{os.getpid()}.log")
+        log = path.open("x", encoding="utf-8")
+    except (KeyError, OSError) as error:
+        print(f"Cannot create setup log: {error}. Check APPDATA and folder permissions.", file=sys.stderr)
+        return 1
+    with log, redirect_stdout(Tee(sys.stdout, log)), redirect_stderr(Tee(sys.stderr, log)):
+        print(f"Setup log: {path}", flush=True)
+        print(f"Python: {sys.version.split()[0]} ({sys.executable})", flush=True)
+        try:
+            main()
+        except (Exception, KeyboardInterrupt) as error:
+            traceback.print_exc()
+            print(f"SubAssist Sync stopped: {error or 'Cancelled'}. Full details: {path}", flush=True)
+            return 130 if isinstance(error, KeyboardInterrupt) else 1
+        print(f"Completed. Setup log: {path}", flush=True)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(logged_main())

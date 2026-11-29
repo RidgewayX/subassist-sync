@@ -52,6 +52,21 @@ is English and the original size/opacity Text+ animation family.
 
 ## Diagnose, repair, remove
 
+If setup fails, read the exact error above the final message. Every installer
+or diagnostic attempt that reaches Python now saves a separate UTF-8 log under
+`%APPDATA%\SubAssist Sync\setup-logs`. The terminal prints its full path. Keep
+the failed attempt's log even if the next attempt succeeds; it contains package
+installer output, the failed stage and traceback. Logs can include local paths;
+review them before sharing. If Python 3.12 cannot launch, Install.cmd instead
+shows the Python prerequisite directly before attempting any installation.
+
+Model/tokenizer downloads retry transient connection failures, timeouts and
+selected temporary HTTP errors up to three total attempts. Retries start the
+download afresh. Permanent HTTP errors and SHA-256 failures still stop setup;
+unverified bytes never replace the model. Package installation keeps pip's own
+retry behavior. Diagnostics ignores LF/CRLF conversion in Python and Lua source
+files, while still detecting actual content changes and checking model hashes.
+
 Close the worker **while idle** before running `Diagnose.cmd`, `Install.cmd`
 again, or `Uninstall.cmd`. A Windows file lock prevents concurrent workers and
 installation while the worker is running. A stale lock file after a crash is
@@ -71,6 +86,16 @@ Pending queue exports can also remain after an interrupted Resolve export;
 inspect/archive these before rerunning installation if it reports queued jobs.
 
 ## Verification performed on 2026-11-29
+
+Installer follow-up: 23 automated tests passed with Python 3.12.10, including
+interrupted downloads, bounded retries, preservation of the existing model,
+retained subprocess failure output and line-ending comparisons. Diagnostics
+also passed against the installed Windows runtime: pip check, tokenizer and
+CPU English alignment model loading. The two initial user-reported installation
+failures had no saved logs, so their exact cause remains unknown. No real
+Resolve project correction was performed in this follow-up.
+
+Initial compatibility verification (before the user's successful installation):
 
 - All 16 automated tests passed on this Windows host using Python 3.15.2.
   Includes the five original timing tests, Windows FFmpeg configuration,
