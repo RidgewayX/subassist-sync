@@ -3,8 +3,13 @@ from contextlib import contextmanager
 import json
 import os
 from pathlib import Path
+import sys
 import time
 import traceback
+
+
+class RuntimeBusy(RuntimeError):
+    pass
 
 
 @contextmanager
@@ -20,7 +25,7 @@ def runtime_lock(root):
         try:
             msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
         except OSError as error:
-            raise RuntimeError("A worker or installer is already running. Close it first.") from error
+            raise RuntimeBusy("A worker or installer is already running. Try again after it finishes.") from error
         try:
             yield
         finally:
@@ -40,11 +45,11 @@ def publish_ready(root, now=None):
     (root / "worker.ready").write_text(str(stamp), encoding="ascii")
 
 
-def main():
+def poll(root):
     root = Path(__file__).resolve().parent
     with runtime_lock(root):
         if not (root / "installed.flag").is_file():
-            raise RuntimeError("Run the Windows installer successfully before starting the worker.")
+            return
         settings = json.loads((root / "windows.json").read_text(encoding="utf-8"))
         ffmpeg = Path(settings["ffmpeg"])
         if not ffmpeg.is_file():
@@ -52,20 +57,24 @@ def main():
         os.environ["SUBASSIST_SYNC_FFMPEG"] = str(ffmpeg)
         os.environ["HF_HUB_OFFLINE"] = "1"
         os.environ["TRANSFORMERS_OFFLINE"] = "1"
+        os.environ["SUBASSIST_SYNC_SUPERVISED"] = "1"
         # Set FFmpeg before importing the shared worker's module-level constant.
         import worker
-        heartbeat = root / "worker.ready"
-        print("SubAssist Sync is ready. Keep this window open while correcting captions.", flush=True)
-        print("Press Ctrl+C when idle to stop. Job errors are saved in jobs/<job>/Error.txt.", flush=True)
+        publish_ready(root)
+        worker.main()
+
+
+def main():
+    root = Path(__file__).resolve().parent
+    if "--background" in sys.argv:
+        log = (root / "Worker-service.log").open("a", encoding="utf-8", buffering=1)
+        sys.stdout = sys.stderr = log
+    while (root / "installed.flag").is_file():
         try:
-            while True:
-                publish_ready(root)
-                worker.main()
-                time.sleep(1)
-        finally:
-            heartbeat.unlink(missing_ok=True)
-            for marker in root.glob("worker-ready-*.flag"):
-                marker.unlink(missing_ok=True)
+            poll(root)
+        except RuntimeBusy:
+            pass
+        time.sleep(1)
 
 
 if __name__ == "__main__":

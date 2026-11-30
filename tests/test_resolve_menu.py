@@ -84,11 +84,13 @@ end
 function manager:LoadProject(name) current=name; return project end
 function manager:DeleteProject(name) assert(name:match("^SubAssist Sync audio ")); deleted=true; return true end
 resolve = {GetProjectManager=function() return manager end, OpenPage=function() return true end}
+local clock = 0
 bmd = {
     fileexists=exists,
     createuuid=function() return "abcdef01-0000-0000-0000-000000000000" end,
-    gettime=os.time,
+    gettime=function() return clock end,
     wait=function()
+        clock = clock + .5
         if exists(marker) then
             assert(exported and rendered)
             write(root .. "/Corrected Projects/WhisperX " .. stamp .. ".drp")
@@ -101,7 +103,7 @@ fusion = {ShowConsole=function() console_shown=true end}
 if restricted then package=nil; io=nil; os.rename=nil; dofile=nil; require=nil end
 local ok, err = pcall(run_file, script)
 if windows and not ready then
-    assert(not ok and tostring(err):match("Start Worker.cmd"), tostring(err))
+    assert(not ok and tostring(err):match("Worker%-service.log"), tostring(err))
     assert(not rendered and not exported)
     assert(console_shown, "Failure must show the console")
 else

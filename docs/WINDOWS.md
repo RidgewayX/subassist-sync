@@ -38,8 +38,9 @@ Python, Resolve, SubAssist, drivers, or a Windows service.
 ## Use
 
 1. Restart Resolve after installation so it discovers the script.
-2. Open `Start Worker.cmd`; wait for **SubAssist Sync is ready**. Keep this
-   window open for the editing session. Start it again after reboot/login.
+2. Windows starts the worker at sign-in and retries within a minute if it exits.
+   The worker runs without a console window. See
+   `%APPDATA%\SubAssist Sync\Worker-service.log` for startup errors.
 3. In Resolve, save a project with an active timeline containing the `SubAssist`
    video track and one editable Text+ clip per caption, as in the Mac workflow.
 4. Choose Workspace > Scripts > SubAssist Sync - Correct Word Timing.

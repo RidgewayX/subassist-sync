@@ -144,6 +144,12 @@ def resolve_ffmpeg(value, root):
     return executable
 
 
+def configure_worker_task(remove=False):
+    script = (PAYLOAD / "installer/worker-task.ps1").read_text(encoding="utf-8")
+    command = "& {\n" + script + "\n}" + (" -Remove" if remove else "")
+    run("powershell.exe", "-NoProfile", "-NonInteractive", "-Command", command)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=("install", "diagnose", "uninstall"))
@@ -159,6 +165,7 @@ def main():
     menu = appdata / "Blackmagic Design/DaVinci Resolve/Support/Fusion/Scripts/Utility" / MENU
     with runtime_lock(root):
         if args.action == "uninstall":
+            configure_worker_task(remove=True)
             menu.unlink(missing_ok=True)
             (root / "installed.flag").unlink(missing_ok=True)
             (root / "worker.ready").unlink(missing_ok=True)
@@ -179,7 +186,7 @@ def main():
             if not same_source(menu, PAYLOAD / "resolve" / MENU):
                 raise ValueError("Resolve menu differs from this package. Run Install.cmd.")
             report(root)
-            print("Windows runtime checks passed. Start Worker.cmd before using the Resolve menu.")
+            print("Windows runtime checks passed.")
             return
         if any((root / "queue").glob("*.drp")):
             raise ValueError("Queued jobs exist. Finish them with the worker before reinstalling.")
@@ -207,7 +214,8 @@ def main():
         menu.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(PAYLOAD / "resolve" / MENU, menu)
         (root / "installed.flag").touch()
-        print("Installed. Restart Resolve, open Start Worker.cmd, then use Workspace > Scripts > SubAssist Sync.")
+    configure_worker_task()
+    print("Installed. Restart Resolve, then use Workspace > Scripts > SubAssist Sync.")
 
 
 class Tee:

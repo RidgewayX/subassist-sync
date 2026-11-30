@@ -27,10 +27,14 @@ local function main()
     end
     assert(bmd.fileexists(root .. "/installed.flag"), "The local SubAssist Sync worker is missing.")
     if windows then
-        local lease = math.floor(os.time()/10)
-        assert(bmd.fileexists(root .. "/worker-ready-" .. lease .. ".flag") or
-               bmd.fileexists(root .. "/worker-ready-" .. (lease-1) .. ".flag"),
-               "Open Start Worker.cmd first and wait for 'ready'. The worker may already be busy.")
+        local function ready()
+            local lease = math.floor(os.time()/10)
+            return bmd.fileexists(root .. "/worker-ready-" .. lease .. ".flag") or
+                   bmd.fileexists(root .. "/worker-ready-" .. (lease-1) .. ".flag")
+        end
+        local deadline = bmd.gettime() + 70
+        while not ready() and bmd.gettime() < deadline do bmd.wait(.5) end
+        assert(ready(), "The Windows worker is busy or could not start. Check " .. root .. "/Worker-service.log.")
     end
     local stamp = os.date("%Y%m%d-%H%M%S") .. "-" .. tostring(bmd.createuuid()):gsub("%-", ""):lower():sub(1,8)
     local directory = root .. "/jobs/" .. stamp

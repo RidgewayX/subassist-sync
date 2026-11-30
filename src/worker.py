@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import sys
 import traceback
 import zipfile
 
@@ -80,13 +81,24 @@ def main():
                 if audio.is_file():
                     audio.rename(directory / ("Timeline"+suffix))
                     break
-            handle(ready.stem)
+            if os.environ.get("SUBASSIST_SYNC_SUPERVISED") == "1":
+                with (directory / "Worker.log").open("wb") as log:
+                    subprocess.run([sys.executable, "-B", "-u", __file__, ready.stem],
+                                   stdout=log, stderr=subprocess.STDOUT,
+                                   timeout=1200, check=True)
+            else:
+                handle(ready.stem)
         except Exception:
             with (claimed.parent / "Error.txt").open("w") as log:
                 traceback.print_exc(file=log)
+                if (directory / "Worker.log").exists():
+                    log.write("\nSee Worker.log in this job folder for alignment output.\n")
             (claimed.parent / "failed.flag").touch()
             traceback.print_exc()
 
 
 if __name__ == "__main__":
-    main()
+    if len(sys.argv) == 2:
+        handle(sys.argv[1])
+    else:
+        main()
