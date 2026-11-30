@@ -15,3 +15,10 @@ Download the installer from the private release, then follow the [installation g
 Read [MASTER_CONTEXT.md](MASTER_CONTEXT.md) before changes. Update it when behavior, supported environments, dependencies, or recovery steps change. See the [developer guide](docs/DEVELOPMENT.md), [troubleshooting](docs/TROUBLESHOOTING.md), [verification record](docs/TEST_RESULTS.md), and [dependency notices](docs/THIRD_PARTY.md).
 
 This repository is for private RidgewayX use. RidgewayX has not granted a public software licence. Resolve, SubAssist, their artwork, project exports, and application bundles are excluded.
+
+## Windows installer
+
+[Download SubAssist Sync for Windows 11 x64](../../raw/refs/heads/main/downloads/SubAssist-Sync-Windows-x64-be2b71d.zip).
+Extract the ZIP and double-click **Install.cmd**. Setup requires 64-bit Python
+3.12 with the Windows Python launcher and configures the background worker.
+See the [Windows setup guide](docs/WINDOWS.md) for prerequisites.
