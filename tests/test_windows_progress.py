@@ -9,6 +9,20 @@ from windows_progress import STEPS, status
 
 
 class ProgressTests(unittest.TestCase):
+    def test_alignment_displays_current_job_caption_count(self):
+        with tempfile.TemporaryDirectory() as temp:
+            jobs = Path(temp)
+            folder = jobs / "test-job"
+            folder.mkdir()
+            (folder / "analyzing.flag").touch()
+            (folder / "Alignment.progress").write_text("21 70\n")
+            step, title, detail = status(jobs, folder.name, 5)
+            self.assertAlmostEqual(step, 1.3)
+            self.assertEqual(title, "Analyzing speech")
+            self.assertIn("21 of 70 captions aligned", detail)
+            (folder / "synchronizing.flag").touch()
+            self.assertEqual(status(jobs, folder.name, 6)[:2], (2, "Synchronizing captions"))
+
     def test_stages_and_completion(self):
         with tempfile.TemporaryDirectory() as temp:
             jobs = Path(temp)

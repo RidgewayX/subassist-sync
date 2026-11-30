@@ -86,10 +86,12 @@ def timeline_origin(source, sequence):
     raise ValueError("Could not read the selected timeline's audio origin from the project export.")
 
 
-def align_project(source, wav, track, language, sequence=None):
+def align_project(source, wav, track, language, sequence=None, on_progress=None):
     import torch
     import whisperx
     sequence, clips = tracks_from(source, track, sequence)
+    if on_progress is not None:
+        on_progress(0, len(clips))
     origin = timeline_origin(source, sequence)
     with wave.open(str(wav)) as handle:
         if (handle.getframerate(), handle.getnchannels(), handle.getsampwidth()) != (16000, 1, 2):
@@ -99,12 +101,11 @@ def align_project(source, wav, track, language, sequence=None):
     duration = len(audio) / 16000
     torch.set_num_threads(min(os.cpu_count() or 4, 6))
     model, metadata = whisperx.load_align_model(language_code=language, device="cpu")
-    output = []
-    stride = 7
-    for first in range(0, len(clips), stride):
-        last = min(first + stride, len(clips))
+    def align_window(first, last, context_size=1):
+        words_with_times = []
         # Neighboring captions give the acoustic model context at every join.
-        context_first, context_last = max(0, first-1), min(len(clips), last+1)
+        context_first = max(0, first - context_size)
+        context_last = min(len(clips), last + context_size)
         context = clips[context_first:context_last]
         rate, (start, _), _ = context[0]
         _, (end_start, end_duration), _ = context[-1]
@@ -130,11 +131,43 @@ def align_project(source, wav, track, language, sequence=None):
                     continue
                 if any("start" not in m or "end" not in m for m in matches):
                     raise ValueError(f"WhisperX could not align {word!r} in caption {i+1}.")
-                output.append({"word": word, "start": round(matches[0]["start"]+offset/16000+origin, 3),
-                               "end": round(matches[-1]["end"]+offset/16000+origin, 3),
-                               "score": round(min(m.get("score", 0.) for m in matches), 3),
-                               "clip": i+1})
+                words_with_times.append({
+                    "word": word, "start": round(matches[0]["start"]+offset/16000+origin, 3),
+                    "end": round(matches[-1]["end"]+offset/16000+origin, 3),
+                    "score": round(min(m.get("score", 0.) for m in matches), 3), "clip": i+1,
+                })
+        return words_with_times
+
+    def frame(word):
+        return math.floor(word["start"] * clips[word["clip"] - 1][0] + .5)
+
+    def overlaps(earlier, later):
+        return earlier and later and max(map(frame, earlier)) >= min(map(frame, later))
+
+    output = []
+    stride = 7
+    for first in range(0, len(clips), stride):
+        last = min(first + stride, len(clips))
+        batch = align_window(first, last)
+        previous_count = len(clips[first - 1][2]) if first else 0
+        first_count = len(clips[first][2])
+        if first and overlaps(output[-previous_count:], batch[:first_count]):
+            # Both captions must refer to the same occurrence of each word.
+            print(f"Realigning caption boundary {first}/{first + 1} together", flush=True)
+            before = output[-previous_count-len(clips[first - 2][2]):-previous_count]
+            after_count = len(clips[first + 1][2]) if first + 1 < last else 0
+            after = batch[first_count:first_count + after_count]
+            for context_size in (1, 2, 3):
+                joint = align_window(first - 1, first + 1, context_size)
+                earlier, later = joint[:previous_count], joint[previous_count:]
+                if not (overlaps(before, earlier) or overlaps(earlier, later) or overlaps(later, after)):
+                    output[-previous_count:] = earlier
+                    batch[:first_count] = later
+                    break
+        output.extend(batch)
         print(f"Aligned {last}/{len(clips)} captions", flush=True)
+        if on_progress is not None:
+            on_progress(last, len(clips))
     return output
 
 

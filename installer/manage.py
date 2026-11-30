@@ -63,12 +63,12 @@ class Installation:
             if (local / "Contents/MacOS/ffmpeg").is_file():
                 self.subassist = local
         if not self.subassist:
-            raise ValueError("Install anukalp.wip SubAssist v0.1.8 from its publisher first.")
+            raise ValueError("Install anukalp.wip SubAssist v0.1.8 or v0.1.9 from its publisher first.")
         with (self.subassist / "Contents/Info.plist").open("rb") as metadata:
             sub_version = plistlib.load(metadata).get("CFBundleShortVersionString")
         print(f"SubAssist {sub_version}")
-        if sub_version != CONFIG["tested_subassist"]:
-            raise ValueError(f"SubAssist {sub_version} is outside this release's tested 0.1.8 build.")
+        if sub_version not in CONFIG["supported_subassist"]:
+            raise ValueError(f"SubAssist {sub_version} is outside this release's supported 0.1.8 and 0.1.9 builds.")
         # The preserved worker resolves FFmpeg at the publisher's per-user location.
         if not self.isolated and self.subassist != candidates[0]:
             raise ValueError("Use the publisher's standard per-user SubAssist installation in ~/Applications.")
@@ -192,7 +192,7 @@ print("WhisperX 3.8.6, tokenizer and English alignment model are ready.")
         self.preflight()
         if (self.root/"installed.flag").is_file():
             installed = (self.root/"VERSION").read_text().strip() if (self.root/"VERSION").is_file() else "1.0.0"
-            if installed not in {"1.0.0", "1.0.1", "1.2.0", VERSION}:
+            if installed not in {"1.0.0", "1.0.1", "1.2.0", "1.2.1", VERSION}:
                 raise ValueError(f"Installed version {installed} differs from this installer. Use the documented version rollback procedure.")
             try:
                 if installed != VERSION:

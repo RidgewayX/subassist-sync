@@ -5,10 +5,35 @@ import zipfile
 import unittest
 
 from align_project import spoken
-from retime_subassist import FPS, composition_rate, frame, opacity_half, pack, shift_keys, unpack
+from retime_subassist import FPS, composition_rate, frame, opacity_half, pack, shift_keys, transform, unpack, verify_rendered_timing
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 
 class TimingTests(unittest.TestCase):
+    def test_static_word_group_keeps_shared_entrance(self):
+        graph = '{ Text1 = TextPlus { StyledText = Input { Value = "Big" } }, Text2 = TextPlus { StyledText = Input { Value = "Pharma." } } }'
+        composition = pack(b"", "Composition { FrameFormat = { Rate = 30 } }", graph)
+        alignment = [
+            {"word": "Big", "start": 1., "end": 1.2},
+            {"word": "Pharma.", "start": 1.2, "end": 1.5},
+        ]
+        with TemporaryDirectory() as directory:
+            source, corrected = (Path(directory) / name for name in ("Source.drp", "Corrected.drp"))
+            with zipfile.ZipFile(source, "w") as archive:
+                archive.writestr("SeqContainer/track.xml", f"""
+                    <Sm2TiTrack><UserDefinedName>SubAssist</UserDefinedName><Sequence>selected</Sequence>
+                    <Items><Element><Sm2TiVideoClip><Start>25</Start><Duration>20</Duration>
+                    <CompositionBA>{composition}</CompositionBA></Sm2TiVideoClip></Element></Items></Sm2TiTrack>
+                """)
+            self.assertEqual(transform(source, alignment, corrected, sequence="selected"), 2)
+            self.assertEqual(verify_rendered_timing(corrected, alignment, "selected"), 2)
+            with zipfile.ZipFile(corrected) as archive:
+                import xml.etree.ElementTree as ET
+                clip = ET.fromstring(archive.read("SeqContainer/track.xml")).find(".//Sm2TiVideoClip")
+                self.assertEqual(clip.findtext("Start"), "30")
+                self.assertEqual(unpack(clip.findtext("CompositionBA"))[2], graph)
+
     def test_curves_keep_values_and_translate_handles(self):
         before = '[0] = { 0.5, RH = { 0.333333, 0.6 } }, [2] = { 1, LH = { 1.66667, 0.9 } }'
         self.assertEqual(shift_keys(before, 3),

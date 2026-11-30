@@ -40,7 +40,14 @@ def handle(job):
     with zipfile.ZipFile(source) as archive:
         sequence = active_sequence(archive)
     (directory / "analyzing.flag").touch()
-    words = align_project(source, audio, "SubAssist", "en", sequence)
+    progress = directory / "Alignment.progress"
+    progress_temp = directory / "Alignment.progress.tmp"
+
+    def update_progress(aligned, total):
+        progress_temp.write_text(f"{aligned} {total}\n", encoding="ascii")
+        progress_temp.replace(progress)
+
+    words = align_project(source, audio, "SubAssist", "en", sequence, on_progress=update_progress)
     (directory / "synchronizing.flag").touch()
     temporary.unlink(missing_ok=True)
     count = transform(source, words, temporary, sequence=sequence, diagnostics=directory / "Verification.csv")

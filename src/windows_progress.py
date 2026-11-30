@@ -38,6 +38,16 @@ def status(jobs, job, elapsed):
         return None, "Failed", "The workflow timed out. See Resolve’s Workspace → Console and Worker-service.log."
     for step, flag in ((4, "done.flag"), (3, "creating.flag"), (2, "synchronizing.flag"), (1, "analyzing.flag")):
         if (folder / flag).is_file():
+            if step == 1:
+                progress = folder / "Alignment.progress"
+                try:
+                    aligned, total = map(int, progress.read_text(encoding="ascii").split())
+                    age = max(0, int(time.time() - progress.stat().st_mtime))
+                except (OSError, ValueError):
+                    return step, STEPS[step], DETAILS[step]
+                if 0 <= aligned <= total and total > 0:
+                    return step + aligned / total, STEPS[step], (
+                        f"{aligned} of {total} captions aligned. Last update {age}s ago.")
             return step, STEPS[step], DETAILS[step]
     return 0, STEPS[0], DETAILS[0]
 
@@ -73,8 +83,9 @@ def main(root, job):
         if step is not None:
             latest = step
         progress.configure(value=latest)
+        active = STEPS.index(heading) if heading in STEPS else int(latest)
         for index, (row, label) in enumerate(zip(rows, STEPS)):
-            mark = "✓" if index < latest else "▸" if index == latest else "·"
+            mark = "✓" if index < active else "▸" if index == active else "·"
             row.configure(text=f"{mark}  {label}")
         if heading not in {"Completed", "Failed"}:
             window.after(350, refresh)

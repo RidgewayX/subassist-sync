@@ -104,6 +104,14 @@ def opacity_half(spline):
     return next((int(k[2]) for k in KEY.finditer(spline) if float(k[4]) >= .5), None)
 
 
+def shared_entrance(graph, words):
+    for tool, _ in words:
+        text = re.search(rf"(?<!\w){tool} = TextPlus \{{", graph)
+        if "Opacity1 = Input" in graph[text.end():block_end(graph, text.end())]:
+            return False
+    return len(words) > 1
+
+
 def repair_incomplete_entrances(graph, words):
     # In a clipped SubAssist title, a final word can have only the start of
     # its fade, or a static opacity of zero. Recover the existing look's curve
@@ -197,7 +205,8 @@ def transform(source, alignment, destination, clip_count=None, track_name="SubAs
                         if any(not re.fullmatch(r"Text\d+(?:Size|Opacity\d+)", name)
                                for name in animation_tools):
                             raise ValueError("This look has animated controls beyond Text+ word size and opacity")
-                        graph, repairs = repair_incomplete_entrances(graph, words)
+                        shared = shared_entrance(graph, words)
+                        graph, repairs = (graph, []) if shared else repair_incomplete_entrances(graph, words)
                         spans = {m[1]: (m.end(), block_end(graph, m.end())) for m in TOOL.finditer(graph)}
                         offsets = {}
                         old_start, old_length = int(clip.findtext("Start")), int(clip.findtext("Duration"))
@@ -225,7 +234,7 @@ def transform(source, alignment, destination, clip_count=None, track_name="SubAs
                         selected.append(dict(clip=clip, element=element, prefix=prefix, header=header,
                                              graph=graph, spans=spans, offsets=offsets, old_start=old_start,
                                              old_length=old_length, start=new_start, last_target=last_target,
-                                             rate=rate, repairs=repairs))
+                                             rate=rate, repairs=repairs, shared=shared))
                     next_original_start = int(clips[count].findtext("Start")) if len(clips) > count else None
                     for i, item in enumerate(selected):
                         next_item = selected[i+1] if i+1 < len(selected) else None
@@ -244,6 +253,8 @@ def transform(source, alignment, destination, clip_count=None, track_name="SubAs
                         duration = end-item["start"]
                         graph, header = item["graph"], item["header"]
                         for spline, (lo, hi) in sorted(item["spans"].items(), key=lambda entry: entry[1][0], reverse=True):
+                            if item["shared"]:
+                                continue
                             tool = re.match(r"Text\d+", spline)[0]
                             target, half, _, _, _ = item["offsets"][tool]
                             graph = graph[:lo] + shift_keys(graph[lo:hi], target-item["start"]-half) + graph[hi:]
@@ -255,7 +266,8 @@ def transform(source, alignment, destination, clip_count=None, track_name="SubAs
                         item["clip"].find("Duration").text = str(duration)
                         for target, half, _, word, aligned in item["offsets"].values():
                             rows.append({"caption": i+1, "word": word, "aligned_sec": aligned["start"],
-                                         "half_opacity_frame": target, "fps": item["rate"],
+                                         "half_opacity_frame": item["start"] if item["shared"] else target,
+                                         "shared_entrance": item["shared"], "fps": item["rate"],
                                          "score": aligned.get("score"), "restored_fade": word in item["repairs"]})
                     changed = True
                 if changed:
@@ -291,11 +303,15 @@ def verify_rendered_timing(project, alignment, sequence, track_name="SubAssist")
                     _, header, graph = unpack(clip.findtext(".//CompositionBA"))
                     rate = composition_rate(header, archive, sequence)
                     splines = {m[1]: graph[m.end():block_end(graph, m.end())] for m in TOOL.finditer(graph)}
-                    for tool, word in WORD.findall(graph):
+                    words = WORD.findall(graph)
+                    shared = shared_entrance(graph, words)
+                    entrance_index = index
+                    for tool, word in words:
                         if index >= len(alignment) or norm(word) != norm(alignment[index]["word"]):
                             raise ValueError("The corrected export changed the word sequence")
                         local = opacity_half(splines[tool+"Opacity1"]) if tool+"Opacity1" in splines else 0
-                        target = math.floor(float(alignment[index]["start"])*rate+.5)
+                        target_index = entrance_index if shared else index
+                        target = math.floor(float(alignment[target_index]["start"])*rate+.5)
                         if local is None or not 0 <= local < duration or start+local != target:
                             raise ValueError(f"Could not verify the corrected frame for {word!r}")
                         index += 1

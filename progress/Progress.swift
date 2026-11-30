@@ -94,7 +94,18 @@ final class ProgressWindow: NSObject, NSWindowDelegate {
         } else if has("synchronizing.flag") {
             show("Synchronizing captions", "Moving the existing word animation curves into sync.", 2)
         } else if has("analyzing.flag") {
-            show("Analyzing speech", "WhisperX is aligning the existing words to the audio on this Mac.", 1)
+            let file = folder.appendingPathComponent("Alignment.progress")
+            let counts = (try? String(contentsOf: file, encoding: .ascii))?
+                .split(whereSeparator: \.isWhitespace).compactMap { Int($0) } ?? []
+            if counts.count == 2, counts[0] >= 0, counts[0] <= counts[1], counts[1] > 0 {
+                let aligned = counts[0], total = counts[1]
+                let modified = try? file.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
+                let age = max(0, Int(Date().timeIntervalSince(modified ?? Date())))
+                show("Analyzing speech", "\(aligned) of \(total) captions aligned. Last update \(age)s ago.",
+                     1 + Double(aligned) / Double(total))
+            } else {
+                show("Analyzing speech", "WhisperX is preparing the captions and audio for alignment.", 1)
+            }
         } else {
             show("Extracting audio", "Resolve is rendering the timeline audio from a temporary project copy.", 0)
         }

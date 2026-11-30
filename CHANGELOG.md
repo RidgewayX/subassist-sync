@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.3 · 2026-11-30
+
+- Show the live caption count and time since the last alignment update on macOS and Windows.
+- Retry conflicting WhisperX batch boundaries with both adjacent captions in one audio window.
+- Preserve captions whose words were designed to appear together and sync the group to its first spoken word.
+
 ## 1.2.2 · 2026-11-30
 
 - Added a Windows progress window for Resolve audio extraction, WhisperX alignment, caption synchronization, project creation and opening.

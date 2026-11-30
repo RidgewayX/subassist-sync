@@ -1,5 +1,28 @@
 # Master project context
 
+## v1.2.3 live alignment progress and batch-boundary retry
+
+The worker publishes the number of aligned captions to each job folder as
+WhisperX finishes batches. Both progress windows use the count to advance the
+bar and show how long ago the count last changed. Resolve still confirms completion
+after the editable copy opens on the Edit page.
+
+When two independently aligned batches disagree on caption order, the worker
+aligns the two adjacent captions against the same audio window. Caption text and
+grouping are preserved. The existing timing validation still rejects unresolved overlaps.
+
+Captions with a shared entrance keep their existing group animation and
+follow the first spoken word. Verification reports which words share the group's
+entrance. The macOS installer supports the original SubAssist 0.1.8 baseline
+and the locally installed 0.1.9 build.
+
+On Resolve Free 21.2.0 for macOS, the installed Workspace script rendered a
+25-second duplicate, verified 50 editable words across 11 captions, and
+automatically opened the corrected copy on Edit. Reprocessing the saved
+16-minute failing export verified 3,087 editable words across 591 captions,
+including a two-word shared entrance. Windows packaging and tests passed on
+macOS. Native Windows verification remains pending.
+
 ## Windows compatibility candidate (2026-11-29)
 
 Installer follow-up: Windows setup/diagnostics now saves per-attempt logs,
