@@ -1,10 +1,20 @@
+### GitHub repository description
+
+> A DaVinci Resolve companion for anukalp.wip’s SubAssist that uses WhisperX to sync animated captions to speech while keeping them editable as Text+.
+
+### README intro
+
 # SubAssist Sync
 
-Internal RidgewayX utility that improves word timing in existing SubAssist Text+ captions using local WhisperX forced alignment. Resolve opens an editable corrected project copy.
+**SubAssist Sync corrects the timing of animated captions in DaVinci Resolve.** It’s a companion tool by for SubAssist, the original app created by anukalp.wip. SubAssist transcribes your timeline, lets you style and animate captions, and sends them to Resolve as editable Text+ clips. [Get the original SubAssist from anukalp.wip](https://anukalpwip.com/plugins/subassist/).
 
-## Releases
+## How it works
 
-Use the [v1.2.1 macOS patch](https://github.com/RidgewayX/subassist-sync/releases/tag/v1.2.1) for the automatic import fix and native progress panel. Use the [v1.2.2 Windows installer](https://github.com/RidgewayX/subassist-sync/releases/tag/v1.2.2) for the Windows progress window.
+1. **Create captions in SubAssist.** Style them, send them to Resolve as one editable Text+ clip per caption, and save your project.
+2. **Run the timing correction.** Choose **Workspace → Scripts → SubAssist Sync - Correct Word Timing**. The script renders the active timeline’s audio, and a local WhisperX worker aligns the existing English caption words to the speech.
+3. **Keep editing in the corrected copy.** SubAssist Sync adjusts when each word’s existing animation plays so its reveal lines up with the narration. Resolve opens a separate project copy with the caption text, styling, and animations still editable as Text+.
+
+Alignment runs locally. Caption creation and styling happen in the original SubAssist app, which is installed separately.
 
 ## Install and use
 
