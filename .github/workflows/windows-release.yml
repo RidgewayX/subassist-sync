@@ -1,0 +1,38 @@
+name: Publish Windows release
+
+on:
+  push:
+    branches: [main]
+    paths: [VERSION]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Package and publish v1.2.0
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(tr -d '\r\n' < VERSION)" = '1.2.0'
+          asset=SubAssist-Sync-v1.2.0-Windows-x64-Installer.zip
+          git archive --format=zip --output="$asset" --prefix=SubAssist-Sync-v1.2.0-Windows/ HEAD \
+            Install.cmd Diagnose.cmd Uninstall.cmd VERSION config/dependencies.json \
+            config/requirements.lock config/requirements-windows.lock docs/WINDOWS.md \
+            docs/THIRD_PARTY.md docs/dependency-license-inventory.csv docs/MERGE-WINDOWS.md \
+            installer/windows.py installer/worker-task.ps1 resolve src
+          unzip -t "$asset"
+          sha256sum "$asset" > SubAssist-Sync-v1.2.0-Windows-SHA256SUMS.txt
+          if gh release view v1.2.0 >/dev/null 2>&1; then
+            gh release view v1.2.0 --json url,assets
+            exit 0
+          fi
+          gh release create v1.2.0 "$asset" SubAssist-Sync-v1.2.0-Windows-SHA256SUMS.txt \
+            --target "$GITHUB_SHA" --latest --title 'SubAssist Sync v1.2.0 — Windows 11 support' \
+            --notes-file .github/windows-v1.2.0.md
+          gh release view v1.2.0 --json url,isDraft,assets
