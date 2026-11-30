@@ -41,7 +41,7 @@ local done = root .. "/jobs/" .. stamp .. "/done.flag"
 -- Python creates this job directory before execution using a fixed os.date below.
 os.date = function() return "20261129-123456" end
 stamp = "20261129-123456-abcdef01"
-marker = root .. "/queue/" .. stamp .. ".drp"
+marker = root .. "/queue/" .. stamp .. (windows and ".drp" or ".start.drp")
 done = root .. "/jobs/" .. stamp .. "/done.flag"
 local rendered, exported, imported, deleted = false, false, false, false
 local timeline = {}
@@ -69,6 +69,7 @@ function project:StartRendering()
     write(settings.TargetDir .. "/" .. settings.CustomName .. (mp4 and ".mp4" or ".wav"))
     rendered=true; return true
 end
+function project:DeleteRenderJob() return true end
 function project:GetRenderJobStatus() return {JobStatus="Complete"} end
 local manager = {}
 function manager:GetCurrentProject() return project end
@@ -83,7 +84,8 @@ function manager:ImportProject(path, name)
 end
 function manager:LoadProject(name) current=name; return project end
 function manager:DeleteProject(name) assert(name:match("^SubAssist Sync audio ")); deleted=true; return true end
-resolve = {GetProjectManager=function() return manager end, OpenPage=function() return true end}
+local page = "edit"
+resolve = {GetProjectManager=function() return manager end, OpenPage=function(value) page=value; return true end, GetCurrentPage=function() return page end}
 local clock = 0
 bmd = {
     fileexists=exists,
@@ -91,7 +93,7 @@ bmd = {
     gettime=function() return clock end,
     wait=function()
         clock = clock + .5
-        if exists(marker) then
+        if exists(marker) and (windows or exists(root .. "/jobs/" .. stamp .. "-rendered.drp")) then
             assert(exported and rendered)
             write(root .. "/Corrected Projects/WhisperX " .. stamp .. ".drp")
             write(done)
@@ -108,7 +110,9 @@ if windows and not ready then
     assert(console_shown, "Failure must show the console")
 else
     assert(ok, tostring(err)); assert(imported and deleted)
-    assert(current:match("^Original %- WhisperX "))
+    assert(current:match(windows and "^Original %- WhisperX " or "^WhisperX "))
+    assert(page == "edit")
+    if not windows then assert(exists(root .. "/jobs/" .. stamp .. "-opened.drp")) end
     assert(not exists(root .. "/queue/" .. stamp .. ".pending.drp"))
 end
 '''

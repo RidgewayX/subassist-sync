@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.2.1 · 2026-11-30
+
+- Return to Edit and leave the scratch project before importing the corrected export.
+- Show audio extraction, local alignment, caption synchronization, project creation, and opening progress in a local window.
+- Display stage-specific failures and log details. Confirm the corrected project and its timeline are open before reporting completion.
+- Package the progress app in the graphical installer and support upgrading v1.0.0.
+
+## 1.2.0
+
+- Windows 11 support and rendered-audio timeline-origin correction.
+
 ## 1.0.0 · 2026-11-28
 
 - Preserved the validated Resolve Lua and WhisperX timing implementation.

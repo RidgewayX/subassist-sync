@@ -6,7 +6,7 @@
 | Installer asks for Python or SubAssist | Install official Python 3.12. Install SubAssist 0.1.8 in the publisher's standard per-user layout, then reopen the installer. |
 | The Resolve command is missing | Close and reopen Resolve. Run **Check Installation**. Choose **Install or Repair** if it reports a missing script or registration. |
 | The download or dependency check fails | Review `~/Library/Logs/SubAssist Sync Installer.log`. Reconnect to an approved network, then retry. A checksum mismatch stops installation. |
-| Resolve stays on the temporary audio project | Let the render and alignment finish. Check **Workspace → Console** and `~/Library/Application Support/SubAssist Sync/Worker.log` for status. Job-level errors are recorded in the private jobs folder. |
+| The progress panel reports a failure | Read the panel’s error, then check **Workspace → Console** and `~/Library/Application Support/SubAssist Sync/Worker.log` for status. Job-level errors are recorded in the private jobs folder. |
 | The style or track is unsupported | Open a project with the supported English 2D Text+ look, and use SubAssist's one-clip-per-caption output named **SubAssist**. Test changed styles or releases on a duplicate first. |
 | The copy exists as a file but did not open | In Resolve choose **File → Import Project** and select the corrected DRP under `~/Library/Application Support/SubAssist Sync/Corrected Projects`. |
 

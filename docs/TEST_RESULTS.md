@@ -21,3 +21,11 @@ The installed v1.0.0 core was tested through the real Resolve Workspace command,
 - The graphical app compiles, its ad-hoc signature verifies, and its ZIP passes archive validation. Default Gatekeeper assessment rejects the ad-hoc build. Developer ID signing, Apple notarization, downloaded GUI installation on another physical Mac, and production-path installation/uninstall by this app were not verified.
 
 The currently working production installation was preserved byte for byte. Production audio, footage, timing reports, Resolve databases, and the local machine runtime archive are excluded from the repository and release assets.
+
+## macOS v1.2.1
+
+The earlier installed patch completed a 50-word PROMO copy from the Workspace menu and displayed Completed after Resolve opened Edit. A controlled run against a scratch project also displayed the exact rejection message. The patch was then integrated on the private v1.2.0 Windows release, retaining its Lua heartbeat/queue path, FFmpeg selection, worker supervision, and timeline-origin correction.
+
+On this Mac the merged source suite ran 29 tests with 23 passing and six Windows-only tests skipped. A physical Windows run was outside this macOS patch verification. The Windows v1.2.0 release archive was downloaded and verified against its published checksum.
+
+The merged macOS command was launched from Resolve Free 21.2's Workspace Scripts menu on the PROMO duplicate. The progress panel visibly showed Extracting audio, Analyzing speech, and Completed. Resolve automatically imported and opened the corrected PROMO timeline on Edit. The verified output retained 50 editable words in 11 caption groups. The built graphical package passed signature and ZIP-integrity checks. Its backend successfully upgraded an isolated v1.0.0 installation to v1.2.1 while reusing the preserved environment.

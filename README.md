@@ -2,6 +2,10 @@
 
 Internal RidgewayX utility that improves word timing in existing SubAssist Text+ captions using local WhisperX forced alignment. Resolve opens an editable corrected project copy.
 
+## Releases
+
+Use the [v1.2.1 macOS patch](https://github.com/RidgewayX/subassist-sync/releases/tag/v1.2.1) for the automatic import fix and native progress panel. The [v1.2.0 Windows installer](https://github.com/RidgewayX/subassist-sync/releases/tag/v1.2.0) remains the Windows download.
+
 ## Install and use
 
 **Windows 11 compatibility candidate:** see [Windows setup and validation](docs/WINDOWS.md).

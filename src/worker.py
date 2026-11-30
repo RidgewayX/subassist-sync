@@ -6,6 +6,7 @@ import re
 import subprocess
 import sys
 import traceback
+import time
 import zipfile
 
 from align_project import align_project
@@ -38,9 +39,12 @@ def handle(job):
                     "-c:a", "pcm_s16le", str(audio)], check=True)
     with zipfile.ZipFile(source) as archive:
         sequence = active_sequence(archive)
+    (directory / "analyzing.flag").touch()
     words = align_project(source, audio, "SubAssist", "en", sequence)
+    (directory / "synchronizing.flag").touch()
     temporary.unlink(missing_ok=True)
     count = transform(source, words, temporary, sequence=sequence, diagnostics=directory / "Verification.csv")
+    (directory / "creating.flag").touch()
     verify_rendered_timing(temporary, words, sequence)
     os.link(temporary, target)
     temporary.unlink()
@@ -56,10 +60,12 @@ def main():
     os.environ["TORCH_HOME"] = str(ROOT / "models")
     os.environ["NLTK_DATA"] = str(ROOT / "nltk")
     for ready in sorted(QUEUE.iterdir()):
-        if ready.suffix not in {".edl", ".drp"} or not re.fullmatch(r"\d{8}-\d{6}-[a-f0-9]{8}", ready.stem):
+        starts_progress = sys.platform == "darwin" and ready.name.endswith(".start.drp")
+        job = ready.name.removesuffix(".start.drp") if starts_progress else ready.stem
+        if ready.suffix not in {".edl", ".drp"} or not re.fullmatch(r"\d{8}-\d{6}-[a-f0-9]{8}", job):
             continue
-        if os.name == "nt" and ready.suffix == ".drp":
-            # Restricted Resolve Lua cannot atomically rename the marker. Do not
+        if not starts_progress and ready.suffix == ".drp":
+            # Legacy producers may write a direct export. Do not
             # claim its direct export until ZIP headers and entry CRCs are valid.
             try:
                 with zipfile.ZipFile(ready) as archive:
@@ -67,7 +73,7 @@ def main():
                         continue
             except (OSError, EOFError, zipfile.BadZipFile):
                 continue
-        directory = JOBS / ready.stem
+        directory = JOBS / job
         directory.mkdir(exist_ok=True)
         claimed = directory / ("Ready" + ready.suffix)
         try:
@@ -75,19 +81,34 @@ def main():
         except (FileNotFoundError, PermissionError):
             continue
         try:
-            (JOBS / (ready.stem+"-source.drp")).rename(directory / "Source.drp")
+            if starts_progress:
+                subprocess.run(["/usr/bin/open", "-n", "-a", str(ROOT/"SubAssist Sync Progress.app"),
+                                "--args", str(ROOT), job], check=True)
+                rendered = JOBS / (job+"-rendered.drp")
+                deadline = time.monotonic() + 1800
+                while not rendered.is_file():
+                    if any(JOBS.glob(job+"-failed-*.drp")):
+                        break
+                    if time.monotonic() >= deadline:
+                        raise TimeoutError("Resolve did not finish the timeline audio render.")
+                    time.sleep(.35)
+                if not rendered.is_file():
+                    continue
+            (JOBS / (job+"-source.drp")).rename(directory / "Source.drp")
             for suffix in (".wav", ".mp4"):
-                audio = JOBS / (ready.stem+"-audio"+suffix)
+                audio = JOBS / (job+"-audio"+suffix)
                 if audio.is_file():
                     audio.rename(directory / ("Timeline"+suffix))
                     break
             if os.environ.get("SUBASSIST_SYNC_SUPERVISED") == "1":
                 with (directory / "Worker.log").open("wb") as log:
-                    subprocess.run([sys.executable, "-B", "-u", __file__, ready.stem],
+                    subprocess.run([sys.executable, "-B", "-u", __file__, job],
                                    stdout=log, stderr=subprocess.STDOUT,
                                    timeout=1200, check=True)
             else:
-                handle(ready.stem)
+                handle(job)
+            if starts_progress:
+                rendered.unlink(missing_ok=True)
         except Exception:
             with (claimed.parent / "Error.txt").open("w") as log:
                 traceback.print_exc(file=log)

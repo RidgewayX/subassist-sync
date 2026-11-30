@@ -33,6 +33,12 @@ SubAssist v0.1.8 already generated editable animated Text+ in Resolve Free. Word
 
 A 20-second comparison was approved before full-length validation. v1.0.0 preserves the three installed Python modules and Resolve Lua menu script byte for byte. Packaging adds a graphical installer, version metadata, tests, and documentation around them.
 
+## v1.2.1 macOS import and progress fix
+
+The production worker had successfully aligned and published the corrected archive. Resolve's log showed the script exited on `ProjectManager:ImportProject` while still in the post-render Deliver workflow. The same archive imported in a separate Edit-page probe. The patch removes the finished scratch render job, switches to Edit, leaves the scratch project before importing, and uses a bounded unique project name. Completion is emitted only after the imported project and its selected timeline are active on Edit.
+
+Resolve Free 21.2 rejects Fusion UIManager and does not expose Lua file writes. The existing Resolve export handoff now starts the local worker and the non-activating AppKit progress panel before rendering. Resolve exports small project-lifecycle markers and the worker records alignment, synchronization and verification using job-local flags. A completed project or an actionable failure is visible in the panel. The macOS patch preserves the v1.2.0 Windows runtime and shared timeline-origin correction. The native progress panel is macOS-only.
+
 ## Architecture and decisions
 
 - `resolve/` owns the Resolve workflow. It exports a saved snapshot, loads a temporary project copy, renders timeline audio in the temporary project, signals a private local queue, then imports and opens a corrected copy. Resolve Free exposed the H.264 render API in testing. The audio carrier is extracted to 16 kHz mono PCM using the installed SubAssist FFmpeg.
@@ -62,6 +68,8 @@ The full dependency inventory is pinned in `config/requirements.lock`. Model and
 Verified scope is English, one editable 2D Text+ layer per word within each caption clip, a single named SubAssist track on the active timeline, and PROMO's size/opacity animation family. Other styles, 3D, separate word tracks, languages, macOS builds, processors, and Resolve/SubAssist versions need validation before support claims. Export formats are Resolve implementation details and may change. Two incomplete PROMO fades were restored from a same-caption peer.
 
 ## Installation and recovery
+
+macOS users should use the [v1.2.1 macOS patch](https://github.com/RidgewayX/subassist-sync/releases/tag/v1.2.1). Windows users should keep the existing [v1.2.0 Windows installer](https://github.com/RidgewayX/subassist-sync/releases/tag/v1.2.0). The macOS package version is tracked in `config/macos-version`. The root `VERSION` continues to identify the Windows distribution.
 
 Use the named [private v1.0.0 release](https://github.com/RidgewayX/subassist-sync/releases/tag/v1.0.0) and the [installation guide](docs/INSTALL.md). Preserve corrected project exports separately before a machine reset. Install the supported vendor apps and official Python 3.12 before running the installer. Use the same release installer to restore integration after a Resolve reinstall. Install updates manually after a duplicate-project smoke test. See [Troubleshooting and recovery](docs/TROUBLESHOOTING.md).
 

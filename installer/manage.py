@@ -14,9 +14,11 @@ import zipfile
 
 PAYLOAD = Path(__file__).resolve().parents[1]
 CONFIG = json.loads((PAYLOAD / "config/dependencies.json").read_text())
-VERSION = (PAYLOAD / "VERSION").read_text().strip()
+VERSION = (PAYLOAD / "config/macos-version").read_text().strip()
 LABEL = "local.subassist-sync.worker"
 MENU = "SubAssist Sync - Correct Word Timing.lua"
+PROGRESS_APP = "SubAssist Sync Progress.app"
+PROGRESS_PROGRAM = "Contents/MacOS/SubAssistSyncProgress"
 APP = Path("/Applications/DaVinci Resolve/DaVinci Resolve.app")
 
 
@@ -122,6 +124,8 @@ print("WhisperX 3.8.6, tokenizer and English alignment model are ready.")
         self.preflight()
         if not self.menu.is_file() or not self.agent.is_file() or not (self.root/"installed.flag").is_file():
             raise ValueError("The Resolve menu or worker registration is missing. Choose Install or Repair.")
+        if not (self.root/PROGRESS_APP/PROGRESS_PROGRAM).is_file():
+            raise ValueError("The progress window is missing. Choose Install or Repair.")
         if not self.loaded():
             raise ValueError("The local worker is not registered in this login session. Choose Install or Repair.")
         for source in (PAYLOAD/"src").glob("*.py"):
@@ -159,6 +163,10 @@ print("WhisperX 3.8.6, tokenizer and English alignment model are ready.")
             download.unlink()
 
     def configure(self, stage):
+        helper = PAYLOAD/PROGRESS_APP
+        if not (helper/PROGRESS_PROGRAM).is_file():
+            raise ValueError("The installer is missing its progress app. Download the complete release.")
+        shutil.copytree(helper, stage/PROGRESS_APP, symlinks=True)
         self.asset("model", stage)
         self.asset("tokenizer", stage)
         reused = False
@@ -184,9 +192,11 @@ print("WhisperX 3.8.6, tokenizer and English alignment model are ready.")
         self.preflight()
         if (self.root/"installed.flag").is_file():
             installed = (self.root/"VERSION").read_text().strip() if (self.root/"VERSION").is_file() else "1.0.0"
-            if installed != VERSION:
+            if installed not in {"1.0.0", "1.0.1", "1.2.0", VERSION}:
                 raise ValueError(f"Installed version {installed} differs from this installer. Use the documented version rollback procedure.")
             try:
+                if installed != VERSION:
+                    raise ValueError(f"Updating from v{installed} to v{VERSION}.")
                 self.diagnose()
                 print(f"SubAssist Sync v{VERSION} is already installed and operational.")
                 return

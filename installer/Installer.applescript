@@ -2,7 +2,7 @@ use scripting additions
 
 on run
 	set choices to {"Install or Repair", "Check Installation", "Uninstall"}
-	set selected to choose from list choices with title "SubAssist Sync 1.0.0" with prompt "Choose what you want to do." default items {"Install or Repair"}
+	set selected to choose from list choices with title "SubAssist Sync" with prompt "Choose what you want to do." default items {"Install or Repair"}
 	if selected is false then return
 	set actionName to "install"
 	if item 1 of selected is "Check Installation" then set actionName to "diagnose"
