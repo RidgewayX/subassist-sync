@@ -1,8 +1,11 @@
+import io
 import math
+import struct
+import zipfile
 import unittest
 
 from align_project import spoken
-from retime_subassist import FPS, frame, opacity_half, pack, shift_keys, unpack
+from retime_subassist import FPS, composition_rate, frame, opacity_half, pack, shift_keys, unpack
 
 
 class TimingTests(unittest.TestCase):
@@ -15,6 +18,14 @@ class TimingTests(unittest.TestCase):
         shifted = shift_keys('[0] = { 0 }, [3] = { 1 }', -2)
         self.assertEqual(shifted, '[-2] = { 0 }, [1] = { 1 }')
         self.assertEqual(opacity_half(shifted), 1)
+
+    def test_missing_fusion_rate_inherits_selected_timeline(self):
+        with zipfile.ZipFile(io.BytesIO(), "w") as archive:
+            rate = struct.pack("<dd", 30.0, 0.0).hex()
+            archive.writestr("MediaPool/Master/MpFolder.xml",
+                             f'<Sm2Sequence DbId="selected"><FrameRate>{rate}</FrameRate></Sm2Sequence>')
+            self.assertEqual(composition_rate("FrameFormat = { GuideRatio = 1.78 }", archive, "selected"), 30)
+            self.assertEqual(composition_rate("FrameFormat = { Rate = 25 }", archive, "selected"), 25)
 
     def test_fractional_frame_rate(self):
         self.assertEqual(frame(20.0), 480)

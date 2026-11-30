@@ -59,6 +59,10 @@ final class ProgressWindow: NSObject, NSWindowDelegate {
         func marker(_ suffix: String) -> Bool { fm.fileExists(atPath: jobs.appendingPathComponent(job + "-" + suffix + ".drp").path) }
         if marker("opened") {
             show("Completed", "The corrected project is open on Resolve’s Edit page.", 5)
+        } else if has("failed.flag") {
+            let log = folder.appendingPathComponent("Error.txt")
+            let lastLine = (try? String(contentsOf: log, encoding: .utf8))?.split(separator: "\n").last
+            show("Failed", lastLine.map(String.init) ?? "The local worker stopped. See the job’s Error.txt.", 0)
         } else if let failure = (try? fm.contentsOfDirectory(atPath: jobs.path))?.first(where: { $0.hasPrefix(job + "-failed-") }) {
             let marker = failure.dropFirst(job.count + 8).dropLast(4)
             let parts = marker.split(separator: "-", maxSplits: 1)
@@ -81,10 +85,6 @@ final class ProgressWindow: NSObject, NSWindowDelegate {
             ]
             let fallback = messages[stage] ?? "The workflow stopped in Resolve."
             show("Failed", (explanation.isEmpty ? fallback : explanation) + " See Workspace → Console for details.", 0)
-        } else if has("failed.flag") {
-            let log = folder.appendingPathComponent("Error.txt")
-            let lastLine = (try? String(contentsOf: log, encoding: .utf8))?.split(separator: "\n").last
-            show("Failed", lastLine.map(String.init) ?? "The local worker stopped. See the job’s Error.txt.", 0)
         } else if Date().timeIntervalSince(start) > 3700 {
             show("Failed", "The workflow timed out. See Resolve’s Workspace → Console and the local worker log.", 0)
         } else if has("done.flag") {

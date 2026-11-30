@@ -81,6 +81,25 @@ def active_sequence(archive):
     raise ValueError("Could not resolve the active timeline in the project export.")
 
 
+def composition_rate(header, archive, sequence):
+    frame_format = re.search(r"FrameFormat\s*=\s*\{([^}]*)\}", header)
+    explicit = re.search(r"\bRate\s*=\s*([\d.]+)", frame_format[1] if frame_format else "")
+    if explicit:
+        return float(explicit[1])
+    for name in archive.namelist():
+        if not name.startswith("MediaPool/") or not name.endswith(".xml"):
+            continue
+        block = re.search(rb'<Sm2Sequence DbId="' + re.escape(sequence.encode()) +
+                          rb'">.*?</Sm2Sequence>', archive.read(name), re.S)
+        if block:
+            rate = re.search(rb'<FrameRate>([a-fA-F0-9]{32})</FrameRate>', block[0])
+            if rate:
+                value = struct.unpack_from("<d", bytes.fromhex(rate[1].decode()))[0]
+                if math.isfinite(value) and value > 0:
+                    return value
+    raise ValueError("The caption omits its frame rate and the selected timeline has no valid frame rate.")
+
+
 def opacity_half(spline):
     return next((int(k[2]) for k in KEY.finditer(spline) if float(k[4]) >= .5), None)
 
@@ -95,6 +114,12 @@ def repair_incomplete_entrances(graph, words):
         own = spans.get(tool+"Opacity1")
         if own and opacity_half(graph[own[1]:own[2]]) is not None:
             continue
+        if tool == words[0][0] and not own:
+            text = re.search(rf"(?<!\w){tool} = TextPlus \{{", graph)
+            inputs = graph[text.end():block_end(graph, text.end())]
+            if "Opacity1 = Input" not in inputs:
+                # Default fill opacity is visible from the first title frame.
+                continue
         matches = []
         for peer, _ in words:
             span = spans.get(peer+"Opacity1")
@@ -127,11 +152,13 @@ def repair_incomplete_entrances(graph, words):
                 word_match = re.search(rf"(?<!\w){tool} = TextPlus \{{", graph)
                 finish = block_end(graph, word_match.end())
                 local = graph[word_match.end():finish]
-                if not re.search(rf"{channel} = Input \{{ Value = 0,", local):
+                connection = f'{channel} = Input {{ SourceOp = "{tool+channel}", Source = "Value",'
+                if f"{channel} = Input" not in local:
+                    local = local.replace("Inputs = {", "Inputs = { " + connection + " },", 1)
+                elif re.search(rf"{channel} = Input \{{ Value = 0,", local):
+                    local = re.sub(rf"{channel} = Input \{{ Value = 0,", lambda _: connection, local, count=1)
+                else:
                     raise ValueError(f"Unrecognized static shading for {word!r}.")
-                local = re.sub(rf'{channel} = Input \{{ Value = 0,',
-                               f'{channel} = Input {{ SourceOp = "{tool+channel}", Source = "Value",',
-                               local, count=1)
                 graph = graph[:word_match.end()] + local + ", " + spline + graph[finish:]
         repairs.append(word)
     return graph, repairs
@@ -162,7 +189,7 @@ def transform(source, alignment, destination, clip_count=None, track_name="SubAs
                     for clip in clips[:count]:
                         element = clip.find(".//CompositionBA")
                         prefix, header, graph = unpack(element.text)
-                        rate = float(re.search(r"Rate = ([\d.]+)", header)[1])
+                        rate = composition_rate(header, zin, sequence)
                         words = WORD.findall(graph)
                         if not words:
                             raise ValueError("Expected separate word Text+ layers")
@@ -193,7 +220,7 @@ def transform(source, alignment, destination, clip_count=None, track_name="SubAs
                                 f"at frame {first_target}, before caption {len(selected)} has finished "
                                 f"its word onsets (frame {earliest-1}). Review the caption text and "
                                 "audio around this boundary. No corrected project was published.")
-                        lead = 0 if not spans and len(words) == 1 else 2
+                        lead = 0 if words[0][0]+"Opacity1" not in spans else 2
                         new_start = max(earliest, first_target-lead)
                         selected.append(dict(clip=clip, element=element, prefix=prefix, header=header,
                                              graph=graph, spans=spans, offsets=offsets, old_start=old_start,
@@ -262,7 +289,7 @@ def verify_rendered_timing(project, alignment, sequence, track_name="SubAssist")
                 for clip in clips:
                     start, duration = int(clip.findtext("Start")), int(clip.findtext("Duration"))
                     _, header, graph = unpack(clip.findtext(".//CompositionBA"))
-                    rate = float(re.search(r"Rate = ([\d.]+)", header)[1])
+                    rate = composition_rate(header, archive, sequence)
                     splines = {m[1]: graph[m.end():block_end(graph, m.end())] for m in TOOL.finditer(graph)}
                     for tool, word in WORD.findall(graph):
                         if index >= len(alignment) or norm(word) != norm(alignment[index]["word"]):

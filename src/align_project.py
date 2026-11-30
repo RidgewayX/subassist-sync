@@ -12,7 +12,7 @@ import wave
 import zipfile
 import xml.etree.ElementTree as ET
 
-from retime_subassist import WORD, active_sequence, norm, unpack
+from retime_subassist import WORD, active_sequence, composition_rate, norm, unpack
 
 SMALL = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split()
 TENS = "zero ten twenty thirty forty fifty sixty seventy eighty ninety".split()
@@ -56,7 +56,7 @@ def tracks_from(source, name, sequence=None):
                     words = [word for _, word in WORD.findall(graph)]
                     if not words:
                         raise ValueError(f"Expected editable word layers in {clip.findtext('Name')}")
-                    rate = float(re.search(r"Rate = ([\d.]+)", header)[1])
+                    rate = composition_rate(header, archive, sequence)
                     frames = int(clip.findtext("Start")), int(clip.findtext("Duration"))
                     rows.append((rate, frames, words))
                 found.append((track.findtext("Sequence"), rows))
