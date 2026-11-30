@@ -6,7 +6,7 @@
 
 # SubAssist Sync
 
-**SubAssist Sync corrects the timing of animated captions in DaVinci Resolve.** It’s a companion tool by for SubAssist, the original app created by anukalp.wip. SubAssist transcribes your timeline, lets you style and animate captions, and sends them to Resolve as editable Text+ clips. [Get the original SubAssist from anukalp.wip](https://anukalpwip.com/plugins/subassist/).
+**SubAssist Sync corrects the timing of animated captions in DaVinci Resolve.** It’s a companion tool for SubAssist, the original app created by anukalp.wip. SubAssist transcribes your timeline, lets you style and animate captions, and sends them to Resolve as editable Text+ clips. [Get the original SubAssist from anukalp.wip](https://anukalpwip.com/plugins/subassist/).
 
 ## How it works
 
