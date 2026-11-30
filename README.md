@@ -4,7 +4,7 @@ Internal RidgewayX utility that improves word timing in existing SubAssist Text+
 
 ## Releases
 
-Use the [v1.2.1 macOS patch](https://github.com/RidgewayX/subassist-sync/releases/tag/v1.2.1) for the automatic import fix and native progress panel. The [v1.2.0 Windows installer](https://github.com/RidgewayX/subassist-sync/releases/tag/v1.2.0) remains the Windows download.
+Use the [v1.2.1 macOS patch](https://github.com/RidgewayX/subassist-sync/releases/tag/v1.2.1) for the automatic import fix and native progress panel. Use the [v1.2.2 Windows installer](https://github.com/RidgewayX/subassist-sync/releases/tag/v1.2.2) for the Windows progress window.
 
 ## Install and use
 

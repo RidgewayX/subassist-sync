@@ -4,7 +4,7 @@ local windows = os.getenv("APPDATA") ~= nil
 local root = windows and (os.getenv("APPDATA") .. "/SubAssist Sync")
     or (assert(os.getenv("HOME"), "HOME is unavailable") .. "/Library/Application Support/SubAssist Sync")
 local stamp = os.date("%Y%m%d-%H%M%S") .. "-" .. tostring(bmd.createuuid()):gsub("%-", ""):lower():sub(1,8)
-local marker = root .. "/queue/" .. stamp .. (windows and ".drp" or ".start.drp")
+local marker = root .. "/queue/" .. stamp .. ".start.drp"
 local stage, queued = "setup", false
 
 -- Resolve Free's menu scripts have no file writer. Export a project marker
@@ -53,10 +53,8 @@ local function main()
     assert(selected_index, "Could not identify the active timeline.")
     assert(manager:ExportProject(original, snapshot), "Could not export a copy of the source project.")
     assert(bmd.fileexists(snapshot), "Resolve did not write the project export.")
-    if not windows then
-        assert(manager:ExportProject(original, marker), "Could not start the local progress window.")
-        queued = true
-    end
+    assert(manager:ExportProject(original, marker), "Could not start the local progress window.")
+    queued = true
     stage = "audio"
     assert(manager:ImportProject(snapshot, scratch), "Could not create the audio-only working copy.")
     local copy = manager:LoadProject(scratch)
@@ -91,14 +89,12 @@ local function main()
            "The timeline audio render did not finish. " .. tostring(status.JobStatus))
     assert(bmd.fileexists(root .. "/jobs/" .. stamp .. "-audio." .. extension),
            "Audio render did not produce an audio file. " .. tostring(status.JobStatus))
-    if windows then
-        assert(manager:ExportProject(scratch, marker), "Could not hand the job to the local worker.")
-    else
+    if not windows then
         copy:DeleteRenderJob(render_job)
-        stage = "handoff"
         assert(app:OpenPage("edit"), "Could not leave Deliver after rendering.")
-        assert(signal("rendered", scratch), "Could not hand the job to the local worker.")
     end
+    stage = "handoff"
+    assert(signal("rendered", scratch), "Could not hand the job to the local worker.")
     deadline = bmd.gettime() + 1800
     while not bmd.fileexists(directory .. "/done.flag") do
         assert(not bmd.fileexists(directory .. "/failed.flag"), "Local alignment stopped. See " .. directory .. "/Error.txt")
@@ -113,7 +109,8 @@ local function main()
         local finished = manager:LoadProject(final)
         assert(finished and finished:GetName() == final, "The corrected project is in the Project Manager as " .. final)
         manager:DeleteProject(scratch)
-        app:OpenPage("edit")
+        assert(app:OpenPage("edit") and app:GetCurrentPage() == "edit", "Could not switch to the Edit page.")
+        assert(signal("opened", final), "The corrected project opened, but its completion status could not be written.")
     else
         -- Leave the scratch project's post-render context before invoking import.
         local current = manager:GetCurrentProject()
@@ -136,9 +133,9 @@ end
 
 local ok, message = pcall(main)
 if not ok then
-    local explanation = tostring(message):gsub("^.-%.lua:%d+: ", ""):sub(1, 70)
+    local explanation = tostring(message):gsub("^.-%.lua:%d+: ", ""):sub(1, windows and 52 or 70)
     local hex = explanation:gsub(".", function(c) return string.format("%02x", string.byte(c)) end)
-    if not windows and manager then
+    if manager then
         local current = manager:GetCurrentProject()
         if current then
             if not queued then pcall(manager.ExportProject, manager, current:GetName(), marker) end

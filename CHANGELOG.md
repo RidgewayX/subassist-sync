@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.2 · 2026-11-30
+
+- Added a Windows progress window for Resolve audio extraction, WhisperX alignment, caption synchronization, project creation and opening.
+- Added completion and failure reporting and a Tk prerequisite check to Windows setup.
+
 ## 1.2.1 · 2026-11-30
 
 - Return to Edit and leave the scratch project before importing the corrected export.

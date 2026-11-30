@@ -1,6 +1,6 @@
 """Execute the real menu in Lua 5.1 with a fake Resolve API and real queue files.
 
-Set SUBASSIST_TEST_LUA_DLL to a Lua 5.1 DLL, or use the installed Resolve DLL.
+Set SUBASSIST_TEST_LUA_DLL to a Lua 5.1 library, or use the installed Windows Resolve DLL.
 These tests do not connect to Resolve or modify any real projects.
 """
 import ctypes
@@ -14,7 +14,7 @@ DLL = Path(os.environ.get("SUBASSIST_TEST_LUA_DLL", "C:/Program Files/Blackmagic
 MENU = Path(__file__).resolve().parents[1] / "resolve/SubAssist Sync - Correct Word Timing.lua"
 
 
-@unittest.skipUnless(os.name == "nt" and DLL.is_file(), "Requires Windows Lua 5.1 DLL")
+@unittest.skipUnless(DLL.is_file(), "Requires a Lua 5.1 shared library")
 class MenuTests(unittest.TestCase):
     def execute(self, windows, ready=True, mp4=False, restricted=False):
         with tempfile.TemporaryDirectory(prefix="SubAssist test ") as temporary:
@@ -41,7 +41,7 @@ local done = root .. "/jobs/" .. stamp .. "/done.flag"
 -- Python creates this job directory before execution using a fixed os.date below.
 os.date = function() return "20261129-123456" end
 stamp = "20261129-123456-abcdef01"
-marker = root .. "/queue/" .. stamp .. (windows and ".drp" or ".start.drp")
+marker = root .. "/queue/" .. stamp .. ".start.drp"
 done = root .. "/jobs/" .. stamp .. "/done.flag"
 local rendered, exported, imported, deleted = false, false, false, false
 local timeline = {}
@@ -66,6 +66,7 @@ function project:AddRenderJob() return "job" end
 function project:StartRendering()
     assert(current:match("^SubAssist Sync audio "))
     assert(settings.ExportAudio and settings.ExportVideo==mp4)
+    assert(exists(marker), "Progress must be queued before rendering")
     write(settings.TargetDir .. "/" .. settings.CustomName .. (mp4 and ".mp4" or ".wav"))
     rendered=true; return true
 end
@@ -85,7 +86,7 @@ end
 function manager:LoadProject(name) current=name; return project end
 function manager:DeleteProject(name) assert(name:match("^SubAssist Sync audio ")); deleted=true; return true end
 local page = "edit"
-resolve = {GetProjectManager=function() return manager end, OpenPage=function(value) page=value; return true end, GetCurrentPage=function() return page end}
+resolve = {GetProjectManager=function() return manager end, OpenPage=function(_, value) page=value; return true end, GetCurrentPage=function() return page end}
 local clock = 0
 bmd = {
     fileexists=exists,
@@ -93,7 +94,7 @@ bmd = {
     gettime=function() return clock end,
     wait=function()
         clock = clock + .5
-        if exists(marker) and (windows or exists(root .. "/jobs/" .. stamp .. "-rendered.drp")) then
+        if exists(marker) and exists(root .. "/jobs/" .. stamp .. "-rendered.drp") then
             assert(exported and rendered)
             write(root .. "/Corrected Projects/WhisperX " .. stamp .. ".drp")
             write(done)
@@ -106,13 +107,14 @@ if restricted then package=nil; io=nil; os.rename=nil; dofile=nil; require=nil e
 local ok, err = pcall(run_file, script)
 if windows and not ready then
     assert(not ok and tostring(err):match("Worker%-service.log"), tostring(err))
-    assert(not rendered and not exported)
+    assert(not rendered and exported)
+    assert(exists(marker), "Setup failure must start the progress panel")
     assert(console_shown, "Failure must show the console")
 else
     assert(ok, tostring(err)); assert(imported and deleted)
     assert(current:match(windows and "^Original %- WhisperX " or "^WhisperX "))
     assert(page == "edit")
-    if not windows then assert(exists(root .. "/jobs/" .. stamp .. "-opened.drp")) end
+    assert(exists(root .. "/jobs/" .. stamp .. "-opened.drp"))
     assert(not exists(root .. "/queue/" .. stamp .. ".pending.drp"))
 end
 '''

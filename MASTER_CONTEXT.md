@@ -33,6 +33,10 @@ SubAssist v0.1.8 already generated editable animated Text+ in Resolve Free. Word
 
 A 20-second comparison was approved before full-length validation. v1.0.0 preserves the three installed Python modules and Resolve Lua menu script byte for byte. Packaging adds a graphical installer, version metadata, tests, and documentation around them.
 
+## v1.2.2 Windows progress
+
+The interactive Windows task launches a Tk progress window through the isolated environment's `pythonw.exe`. The shared Lua menu uses the same early job marker as macOS, while the Windows worker retains ZIP validation and supervised processing. The window reflects the job's stage files and Resolve's final opened or failed marker. The Windows installer checks that Tk is available. `config/windows-version` identifies this Windows package. The v1.2.1 macOS release remains available.
+
 ## v1.2.1 macOS import and progress fix
 
 The production worker had successfully aligned and published the corrected archive. Resolve's log showed the script exited on `ProjectManager:ImportProject` while still in the post-render Deliver workflow. The same archive imported in a separate Edit-page probe. The patch removes the finished scratch render job, switches to Edit, leaves the scratch project before importing, and uses a bounded unique project name. Completion is emitted only after the imported project and its selected timeline are active on Edit.
@@ -69,7 +73,7 @@ Verified scope is English, one editable 2D Text+ layer per word within each capt
 
 ## Installation and recovery
 
-macOS users should use the [v1.2.1 macOS patch](https://github.com/RidgewayX/subassist-sync/releases/tag/v1.2.1). Windows users should keep the existing [v1.2.0 Windows installer](https://github.com/RidgewayX/subassist-sync/releases/tag/v1.2.0). The macOS package version is tracked in `config/macos-version`. The root `VERSION` continues to identify the Windows distribution.
+macOS users should use the [v1.2.1 macOS patch](https://github.com/RidgewayX/subassist-sync/releases/tag/v1.2.1). Windows users can use the [v1.2.2 Windows installer](https://github.com/RidgewayX/subassist-sync/releases/tag/v1.2.2). The macOS package version is tracked in `config/macos-version`. The root `VERSION` is retained for the original v1.2.0 release automation.
 
 Use the named [private v1.0.0 release](https://github.com/RidgewayX/subassist-sync/releases/tag/v1.0.0) and the [installation guide](docs/INSTALL.md). Preserve corrected project exports separately before a machine reset. Install the supported vendor apps and official Python 3.12 before running the installer. Use the same release installer to restore integration after a Resolve reinstall. Install updates manually after a duplicate-project smoke test. See [Troubleshooting and recovery](docs/TROUBLESHOOTING.md).
 

@@ -55,16 +55,26 @@ def handle(job):
     (directory / "done.flag").touch()
 
 
+def launch_progress(job):
+    if os.name == "nt":
+        pythonw = Path(sys.executable).with_name("pythonw.exe")
+        subprocess.Popen([str(pythonw), "-B", str(ROOT / "windows_progress.py"), str(ROOT), job],
+                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    else:
+        subprocess.run(["/usr/bin/open", "-n", "-a", str(ROOT/"SubAssist Sync Progress.app"),
+                        "--args", str(ROOT), job], check=True)
+
+
 def main():
     os.umask(0o077)
     os.environ["TORCH_HOME"] = str(ROOT / "models")
     os.environ["NLTK_DATA"] = str(ROOT / "nltk")
     for ready in sorted(QUEUE.iterdir()):
-        starts_progress = sys.platform == "darwin" and ready.name.endswith(".start.drp")
+        starts_progress = (sys.platform == "darwin" or os.name == "nt") and ready.name.endswith(".start.drp")
         job = ready.name.removesuffix(".start.drp") if starts_progress else ready.stem
         if ready.suffix not in {".edl", ".drp"} or not re.fullmatch(r"\d{8}-\d{6}-[a-f0-9]{8}", job):
             continue
-        if not starts_progress and ready.suffix == ".drp":
+        if ready.suffix == ".drp" and (not starts_progress or os.name == "nt"):
             # Legacy producers may write a direct export. Do not
             # claim its direct export until ZIP headers and entry CRCs are valid.
             try:
@@ -82,8 +92,7 @@ def main():
             continue
         try:
             if starts_progress:
-                subprocess.run(["/usr/bin/open", "-n", "-a", str(ROOT/"SubAssist Sync Progress.app"),
-                                "--args", str(ROOT), job], check=True)
+                launch_progress(job)
                 rendered = JOBS / (job+"-rendered.drp")
                 deadline = time.monotonic() + 1800
                 while not rendered.is_file():

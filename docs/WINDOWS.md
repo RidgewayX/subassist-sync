@@ -142,3 +142,10 @@ Lua tests use the default Resolve installation's `lua5.1.dll`; set
 The Windows menu install path was checked against Resolve's local
 `Support/Developer/Scripting/README.md`. Dependency metadata was checked against
 PyPI, including https://pypi.org/project/whisperx/3.8.6/.
+
+
+## v1.2.2 progress window
+
+Extract the Windows installer ZIP and run **Install.cmd**. Install or repair Python 3.12 with **Tcl/Tk and IDLE** enabled if setup reports that Tk is missing. Restart Resolve and use **Workspace → Scripts → SubAssist Sync - Correct Word Timing**. A window follows the stages from audio extraction through opening the corrected timeline. Dismissing the window leaves the job running.
+
+This patch was checked with Resolve's Lua 5.1 runtime and a simulated restricted Windows menu, plus Python tests for the desktop launcher and progress states. It still needs a smoke test on a physical Windows PC.

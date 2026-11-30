@@ -185,6 +185,7 @@ def main():
                     raise ValueError(f"Installed source differs: {source.name}. Run Install.cmd.")
             if not same_source(menu, PAYLOAD / "resolve" / MENU):
                 raise ValueError("Resolve menu differs from this package. Run Install.cmd.")
+            run_progress_check(root)
             report(root)
             print("Windows runtime checks passed.")
             return
@@ -206,11 +207,13 @@ def main():
         asset("model", root)
         asset("tokenizer", root)
         print("Checking dependencies and loading the English alignment model...", flush=True)
+        run_progress_check(root)
         report(root)
         for source in (PAYLOAD / "src").glob("*.py"):
             shutil.copyfile(source, root / source.name)
         (root / "windows.json").write_text(json.dumps({"ffmpeg": str(ffmpeg)}, indent=2), encoding="utf-8")
-        shutil.copyfile(PAYLOAD / "VERSION", root / "VERSION")
+        version_file = PAYLOAD / "config/windows-version"
+        shutil.copyfile(version_file if version_file.is_file() else PAYLOAD / "VERSION", root / "VERSION")
         menu.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(PAYLOAD / "resolve" / MENU, menu)
         (root / "installed.flag").touch()
@@ -230,6 +233,13 @@ class Tee:
     def flush(self):
         self.log.flush()
         self.terminal.flush()
+
+
+def run_progress_check(root):
+    scripts = root / "venv/Scripts"
+    if not (scripts / "pythonw.exe").is_file():
+        raise FileNotFoundError("Python's desktop launcher is missing. Repair the Python 3.12 installation.")
+    run(scripts / "python.exe", "-c", "import tkinter; w = tkinter.Tk(); w.withdraw(); w.destroy()")
 
 
 def logged_main():
