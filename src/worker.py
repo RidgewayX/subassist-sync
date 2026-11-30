@@ -57,12 +57,21 @@ def main():
     for ready in sorted(QUEUE.iterdir()):
         if ready.suffix not in {".edl", ".drp"} or not re.fullmatch(r"\d{8}-\d{6}-[a-f0-9]{8}", ready.stem):
             continue
+        if os.name == "nt" and ready.suffix == ".drp":
+            # Restricted Resolve Lua cannot atomically rename the marker. Do not
+            # claim its direct export until ZIP headers and entry CRCs are valid.
+            try:
+                with zipfile.ZipFile(ready) as archive:
+                    if archive.testzip() is not None:
+                        continue
+            except (OSError, EOFError, zipfile.BadZipFile):
+                continue
         directory = JOBS / ready.stem
         directory.mkdir(exist_ok=True)
         claimed = directory / ("Ready" + ready.suffix)
         try:
             ready.rename(claimed)
-        except FileNotFoundError:
+        except (FileNotFoundError, PermissionError):
             continue
         try:
             (JOBS / (ready.stem+"-source.drp")).rename(directory / "Source.drp")

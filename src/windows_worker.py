@@ -28,6 +28,18 @@ def runtime_lock(root):
             msvcrt.locking(lock.fileno(), msvcrt.LK_UNLCK, 1)
 
 
+def publish_ready(root, now=None):
+    """Short-lived filename lease readable through Resolve's bmd.fileexists."""
+    stamp = int(time.time() if now is None else now)
+    lease = stamp // 10
+    (root / f"worker-ready-{lease}.flag").touch()
+    for path in root.glob("worker-ready-*.flag"):
+        if path.name not in {f"worker-ready-{lease}.flag", f"worker-ready-{lease-1}.flag"}:
+            path.unlink(missing_ok=True)
+    # Keep older installed menu scripts compatible during upgrades.
+    (root / "worker.ready").write_text(str(stamp), encoding="ascii")
+
+
 def main():
     root = Path(__file__).resolve().parent
     with runtime_lock(root):
@@ -47,11 +59,13 @@ def main():
         print("Press Ctrl+C when idle to stop. Job errors are saved in jobs/<job>/Error.txt.", flush=True)
         try:
             while True:
-                heartbeat.write_text(str(int(time.time())), encoding="ascii")
+                publish_ready(root)
                 worker.main()
                 time.sleep(1)
         finally:
             heartbeat.unlink(missing_ok=True)
+            for marker in root.glob("worker-ready-*.flag"):
+                marker.unlink(missing_ok=True)
 
 
 if __name__ == "__main__":

@@ -16,7 +16,7 @@ MENU = Path(__file__).resolve().parents[1] / "resolve/SubAssist Sync - Correct W
 
 @unittest.skipUnless(os.name == "nt" and DLL.is_file(), "Requires Windows Lua 5.1 DLL")
 class MenuTests(unittest.TestCase):
-    def execute(self, windows, ready=True, mp4=False):
+    def execute(self, windows, ready=True, mp4=False, restricted=False):
         with tempfile.TemporaryDirectory(prefix="SubAssist test ") as temporary:
             base = Path(temporary)
             root = base / ("SubAssist Sync" if windows else "Library/Application Support/SubAssist Sync")
@@ -25,11 +25,16 @@ class MenuTests(unittest.TestCase):
             (root / "installed.flag").touch()
             code = r'''
 local base, root, script, windows, ready, mp4 = BASE, ROOT, SCRIPT, WINDOWS, READY, MP4
+local restricted = RESTRICTED
+local open_file, run_file = io.open, dofile
 package.config = windows and "\\\n;\n?\n!\n-\n" or "/\n;\n?\n!\n-\n"
-os.getenv = function(key) if key == "APPDATA" or key == "HOME" then return base end end
-local function write(path, data) local f=assert(io.open(path,"wb")); f:write(data or "test"); f:close() end
-local function exists(path) local f=io.open(path,"rb"); if f then f:close(); return true end return false end
-if ready then write(root .. "/worker.ready", tostring(os.time())) end
+os.getenv = function(key) if key == "HOME" or (windows and key == "APPDATA") then return base end end
+local function write(path, data) local f=assert(open_file(path,"wb")); f:write(data or "test"); f:close() end
+local function exists(path) local f=open_file(path,"rb"); if f then f:close(); return true end return false end
+if ready then
+    write(root .. "/worker.ready", tostring(os.time()))
+    write(root .. "/worker-ready-" .. math.floor(os.time()/10) .. ".flag")
+end
 local stamp = os.date("%Y%m%d-%H%M%S") .. "-abcdef01"
 local marker = root .. "/queue/" .. stamp .. ".drp"
 local done = root .. "/jobs/" .. stamp .. "/done.flag"
@@ -68,7 +73,7 @@ function project:GetRenderJobStatus() return {JobStatus="Complete"} end
 local manager = {}
 function manager:GetCurrentProject() return project end
 function manager:ExportProject(name, path)
-    if path:match("pending.drp$") then assert(not exists(marker)); exported=true end
+    if path:match("pending.drp$") or path==marker then assert(not exists(marker)); exported=true end
     write(path); return true
 end
 function manager:ImportProject(path, name)
@@ -91,10 +96,14 @@ bmd = {
         end
     end
 }
-local ok, err = pcall(dofile, script)
+local console_shown = false
+fusion = {ShowConsole=function() console_shown=true end}
+if restricted then package=nil; io=nil; os.rename=nil; dofile=nil; require=nil end
+local ok, err = pcall(run_file, script)
 if windows and not ready then
     assert(not ok and tostring(err):match("Start Worker.cmd"), tostring(err))
     assert(not rendered and not exported)
+    assert(console_shown, "Failure must show the console")
 else
     assert(ok, tostring(err)); assert(imported and deleted)
     assert(current:match("^Original %- WhisperX "))
@@ -104,7 +113,8 @@ end
             (root / "jobs/20261129-123456-abcdef01").mkdir()
             substitutions = {"BASE": json.dumps(base.as_posix()), "ROOT": json.dumps(root.as_posix()),
                              "SCRIPT": json.dumps(MENU.as_posix()), "WINDOWS": str(windows).lower(),
-                             "READY": str(ready).lower(), "MP4": str(mp4).lower()}
+                             "READY": str(ready).lower(), "MP4": str(mp4).lower(),
+                             "RESTRICTED": str(restricted).lower()}
             for name, value in substitutions.items():
                 code = code.replace(name, value)
             dll = ctypes.CDLL(str(DLL))
@@ -137,3 +147,6 @@ end
 
     def test_mac_flow_preserved(self):
         self.execute(False, ready=False)
+
+    def test_windows_restricted_lua_without_package_io_or_rename(self):
+        self.execute(True, restricted=True)

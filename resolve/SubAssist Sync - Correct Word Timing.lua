@@ -17,7 +17,8 @@ local function main()
         end
     end
     assert(has_caption_track, "Send captions as one editable Text+ clip per caption from SubAssist first.")
-    local windows = package.config:sub(1,1) == "\\"
+    -- Resolve Free on Windows omits package, io, and os.rename from Lua.
+    local windows = os.getenv("APPDATA") ~= nil
     local root
     if windows then
         root = assert(os.getenv("APPDATA"), "APPDATA is unavailable") .. "/SubAssist Sync"
@@ -26,10 +27,9 @@ local function main()
     end
     assert(bmd.fileexists(root .. "/installed.flag"), "The local SubAssist Sync worker is missing.")
     if windows then
-        local ready = io.open(root .. "/worker.ready", "r")
-        local heartbeat = ready and tonumber(ready:read("*a"))
-        if ready then ready:close() end
-        assert(heartbeat and math.abs(os.time() - heartbeat) < 15,
+        local lease = math.floor(os.time()/10)
+        assert(bmd.fileexists(root .. "/worker-ready-" .. lease .. ".flag") or
+               bmd.fileexists(root .. "/worker-ready-" .. (lease-1) .. ".flag"),
                "Open Start Worker.cmd first and wait for 'ready'. The worker may already be busy.")
     end
     local stamp = os.date("%Y%m%d-%H%M%S") .. "-" .. tostring(bmd.createuuid()):gsub("%-", ""):lower():sub(1,8)
@@ -76,10 +76,14 @@ local function main()
     local status = copy:GetRenderJobStatus(render_job) or {}
     assert(bmd.fileexists(root .. "/jobs/" .. stamp .. "-audio." .. extension), "Audio render did not produce an audio file. " .. tostring(status.JobStatus))
     local marker = root .. "/queue/" .. stamp .. ".drp"
-    -- Publish only after export closes; a polling worker must not claim a partial file.
-    local pending = root .. "/queue/" .. stamp .. ".pending.drp"
-    assert(manager:ExportProject(scratch, pending), "Could not hand the job to the local worker.")
-    assert(os.rename(pending, marker), "Could not publish the local worker job.")
+    if windows then
+        -- Python validates the complete ZIP before claiming this direct export.
+        assert(manager:ExportProject(scratch, marker), "Could not hand the job to the local worker.")
+    else
+        local pending = root .. "/queue/" .. stamp .. ".pending.drp"
+        assert(manager:ExportProject(scratch, pending), "Could not hand the job to the local worker.")
+        assert(os.rename(pending, marker), "Could not publish the local worker job.")
+    end
     deadline = bmd.gettime() + 1800
     while not bmd.fileexists(directory .. "/done.flag") do
         assert(not bmd.fileexists(directory .. "/failed.flag"), "Local alignment stopped. See " .. directory .. "/Error.txt")
@@ -103,5 +107,7 @@ if not ok then
         if current and current:GetName() == scratch then pcall(manager.LoadProject, manager, original) end
     end
     print("SubAssist Sync stopped: " .. tostring(message))
+    local fusion_app = rawget(_G, "fusion") or rawget(_G, "fu")
+    if fusion_app and fusion_app.ShowConsole then pcall(fusion_app.ShowConsole, fusion_app) end
     error(message)
 end
