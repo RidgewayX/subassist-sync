@@ -87,6 +87,21 @@ inspect/archive these before rerunning installation if it reports queued jobs.
 
 ## Verification performed on 2026-11-29
 
+Runtime follow-up: 29 automated tests passed on Python 3.12.10, including a
+restricted-Lua harness without package/io/os.rename, incomplete and complete
+queue exports, worker lease expiry, and zero/nonzero timeline origins.
+The actual Windows Resolve menu rendered and handed audio to the worker.
+This exposed a separate timeline-origin bug: DRP caption positions include the
+01:00:00:00 origin, while the render begins at zero. Alignment now translates
+between those coordinate systems without changing the retiming algorithm.
+An extra final caption caused a protected overlap failure. With user permission,
+that extra was removed only from a test copy; 35 captions / 181 word onsets
+then passed alignment, transformation and archive verification. The installed
+menu was rerun on that test copy: it rendered audio, published the corrected
+project, imported it and opened it in Resolve successfully. Original project
+was preserved. Full visual/audio quality review and native Mac regression
+testing remain outstanding; this verifies this Windows workflow, not every look.
+
 Installer follow-up: 23 automated tests passed with Python 3.12.10, including
 interrupted downloads, bounded retries, preservation of the existing model,
 retained subprocess failure output and line-ending comparisons. Diagnostics

@@ -6,16 +6,19 @@ Keep its timing fixes: do not replace its whole repository with this ZIP.
 
 ## Small shared-code changes
 
-Only two original executable files change:
+Shared executable changes to preserve:
 
 - `src/worker.py`: read optional `SUBASSIST_SYNC_FFMPEG`; keep the original Mac
-  bundle path as the fallback. Keep any workplace fixes to job processing.
+  bundle path as the fallback. Windows also validates complete queue ZIPs before
+  claiming direct exports and retries a Windows sharing violation. Keep workplace job fixes.
 - `resolve/SubAssist Sync - Correct Word Timing.lua`: choose APPDATA on Windows
   and HOME on Mac; require a recent Windows worker heartbeat before rendering;
-  export queue markers to `*.pending.drp` and rename after export completes.
+  avoid unavailable `package`, `io`, and `os.rename` on Windows. Read worker
+  filename leases with `bmd.fileexists`; export queue markers directly on Windows.
+  Mac retains `*.pending.drp` and atomic rename. Failures request the Resolve console.
   Retain the workplace version's other render/timeline/timing fixes.
 
-The atomic marker rename also applies on Mac. The queue worker already ignores
+The atomic marker rename is retained on Mac. The queue worker already ignores
 the pending filename; no queue-format migration is needed. If the workplace fix
 changes job filenames, root locations or queue semantics, adapt both producers
 and the Windows watcher before testing.
@@ -25,7 +28,12 @@ and the Windows watcher before testing.
 Add `installer/windows.py`, `src/windows_worker.py`, the four root CMD launchers,
 `config/requirements-windows.lock`, both Windows test modules and these docs.
 The Windows dependency file includes the original lock rather than replacing it.
-No changes were made to `align_project.py`, `retime_subassist.py`, `manage.py`,
+Additional independently reviewable fix: `align_project.py` reads the selected
+DRP sequence MediaExtents origin, subtracts it for audio slicing, and adds it back
+to alignment results. This fixes nonzero timeline timecodes. Preserve or reconcile
+the workplace equivalent; do not apply the offset twice. `retime_subassist.py`
+only gains a more specific overlap error; its timing algorithm is unchanged.
+No changes were made to `manage.py`,
 the AppleScript installer, VERSION, or the original dependency lock.
 Documentation additions to README and MASTER_CONTEXT can be merged independently.
 

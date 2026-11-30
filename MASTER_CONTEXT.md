@@ -7,17 +7,22 @@ streams child-process errors into them, and retries transient asset-download
 failures up to three attempts. Source comparison tolerates Git LF/CRLF conversion
 but still detects content changes. Python 3.12.10 runtime diagnostics and model
 loading passed locally. The initial two reported setup failures had no logs;
-their original cause is unconfirmed. Real Resolve correction remains unverified.
+their original cause is unconfirmed. See the newer runtime verification below.
 
 The Windows adaptation is additive: `installer/windows.py`, a locked polling
 worker, CMD launchers, Windows dependency overlay and regression tests. Windows
 uses `%APPDATA%/SubAssist Sync` and an explicitly configured/discovered FFmpeg.
-Shared changes are limited to the worker FFmpeg override and Lua platform paths,
-worker-readiness check, and atomic queue marker publication. The alignment and
-retiming engines and Mac installer remain byte-identical to the supplied archive.
+Shared changes include the FFmpeg override, restricted-Lua Windows launch,
+filename readiness leases and validated direct queue exports. A separate alignment
+fix accounts for the selected timeline media origin when slicing rendered audio
+and restores that origin in the output times. Retiming math and the Mac installer
+are unchanged; overlap errors now identify the captions involved.
 See [Windows setup and verification](docs/WINDOWS.md) for the tested boundaries
 and [merge notes](docs/MERGE-WINDOWS.md) for integrating concurrent workplace fixes.
-This is not an end-to-end validated Windows release; the baseline below describes
+The Windows menu-to-worker-to-import workflow completed on a 35-caption test
+copy (181 verified word onsets), after removing an extra caption with user
+permission. Original project preserved; full visual/audio quality and native Mac
+regression review remain outstanding. The historical baseline below describes
 the original Mac project history, not new Windows validation.
 
 Update this document with every significant change, including tested versions, dependencies, timing behavior, installation paths and recovery.

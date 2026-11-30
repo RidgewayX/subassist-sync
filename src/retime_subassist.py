@@ -188,7 +188,11 @@ def transform(source, alignment, destination, clip_count=None, track_name="SubAs
                         last_target = max(x[0] for x in offsets.values())
                         earliest = selected[-1]["last_target"] + 1 if selected else 0
                         if earliest > first_target:
-                            raise ValueError(f"Two consecutive captions need the same onset frame at {first_target}.")
+                            raise ValueError(
+                                f"Alignment for caption {len(selected)+1} ({words[0][1]!r}) starts "
+                                f"at frame {first_target}, before caption {len(selected)} has finished "
+                                f"its word onsets (frame {earliest-1}). Review the caption text and "
+                                "audio around this boundary. No corrected project was published.")
                         lead = 0 if not spans and len(words) == 1 else 2
                         new_start = max(earliest, first_target-lead)
                         selected.append(dict(clip=clip, element=element, prefix=prefix, header=header,

@@ -3,9 +3,11 @@
 import argparse
 import html
 import json
+import math
 import os
 from pathlib import Path
 import re
+import struct
 import wave
 import zipfile
 import xml.etree.ElementTree as ET
@@ -63,10 +65,32 @@ def tracks_from(source, name, sequence=None):
     return found[0]
 
 
+def timeline_origin(source, sequence):
+    """Read the selected DRP sequence's media start in seconds.
+
+    MediaExtents stores two little-endian doubles: start and duration. Match
+    only this sequence; MediaPool XML can contain unbound namespace prefixes.
+    """
+    with zipfile.ZipFile(source) as archive:
+        for name in archive.namelist():
+            if not name.startswith("MediaPool/") or not name.endswith(".xml"):
+                continue
+            block = re.search(rb'<Sm2Sequence DbId="' + re.escape(sequence.encode()) +
+                              rb'">.*?</Sm2Sequence>', archive.read(name), re.S)
+            if block:
+                extents = re.search(rb'<MediaExtents>([a-fA-F0-9]{32})</MediaExtents>', block[0])
+                if extents:
+                    start, duration = struct.unpack('<dd', bytes.fromhex(extents[1].decode()))
+                    if math.isfinite(start) and math.isfinite(duration) and duration > 0:
+                        return start
+    raise ValueError("Could not read the selected timeline's audio origin from the project export.")
+
+
 def align_project(source, wav, track, language, sequence=None):
     import torch
     import whisperx
-    _, clips = tracks_from(source, track, sequence)
+    sequence, clips = tracks_from(source, track, sequence)
+    origin = timeline_origin(source, sequence)
     with wave.open(str(wav)) as handle:
         if (handle.getframerate(), handle.getnchannels(), handle.getsampwidth()) != (16000, 1, 2):
             raise ValueError("Expected a mono 16 kHz 16-bit PCM WAV")
@@ -84,8 +108,10 @@ def align_project(source, wav, track, language, sequence=None):
         context = clips[context_first:context_last]
         rate, (start, _), _ = context[0]
         _, (end_start, end_duration), _ = context[-1]
-        left = max(0.0, start / rate - 1.25)
-        right = min(duration, (end_start+end_duration) / rate + 2.25)
+        left = max(0.0, start / rate - origin - 1.25)
+        right = min(duration, (end_start+end_duration) / rate - origin + 2.25)
+        if right <= left:
+            raise ValueError(f"Captions {first+1}–{last} lie outside the rendered timeline audio.")
         offset = round(left * 16000)
         audio_slice = audio[offset:round(right*16000)]
         tokens = [token for _, _, words in context for word in words for token in spoken(word)]
@@ -104,8 +130,8 @@ def align_project(source, wav, track, language, sequence=None):
                     continue
                 if any("start" not in m or "end" not in m for m in matches):
                     raise ValueError(f"WhisperX could not align {word!r} in caption {i+1}.")
-                output.append({"word": word, "start": round(matches[0]["start"]+offset/16000, 3),
-                               "end": round(matches[-1]["end"]+offset/16000, 3),
+                output.append({"word": word, "start": round(matches[0]["start"]+offset/16000+origin, 3),
+                               "end": round(matches[-1]["end"]+offset/16000+origin, 3),
                                "score": round(min(m.get("score", 0.) for m in matches), 3),
                                "clip": i+1})
         print(f"Aligned {last}/{len(clips)} captions", flush=True)
