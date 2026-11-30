@@ -192,7 +192,7 @@ print("WhisperX 3.8.6, tokenizer and English alignment model are ready.")
         self.preflight()
         if (self.root/"installed.flag").is_file():
             installed = (self.root/"VERSION").read_text().strip() if (self.root/"VERSION").is_file() else "1.0.0"
-            if installed not in {"1.0.0", "1.0.1", "1.2.0", "1.2.1", VERSION}:
+            if installed not in {"1.0.0", "1.0.1", "1.2.0", "1.2.1", "1.2.3", VERSION}:
                 raise ValueError(f"Installed version {installed} differs from this installer. Use the documented version rollback procedure.")
             try:
                 if installed != VERSION:

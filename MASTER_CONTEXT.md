@@ -1,5 +1,15 @@
 # Master project context
 
+## v1.2.4 Text+ position animations
+
+The retimer now moves the existing Text+ position curves driven by a connected
+XYPath alongside the opacity and size curves. It preserves curve values and
+easing and still rejects unidentified animation controls. A saved export that
+previously stopped at this check now verifies 672 editable words in 142 captions.
+The macOS Workspace rerun reached the audio handoff. After restarting the same
+installed worker against that job's saved render due to slow background
+processing, Resolve automatically opened the resulting copy on Edit.
+
 ## v1.2.3 live alignment progress and batch-boundary retry
 
 The worker publishes the number of aligned captions to each job folder as

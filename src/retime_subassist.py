@@ -15,6 +15,7 @@ TOOL = re.compile(r"(?<!\w)(Text\d+(?:Size|Opacity\d+)) = BezierSpline \{")
 KEY = re.compile(r"(\[)(-?\d+)(\] = \{ )([-\d.eE+]+)")
 HANDLE = re.compile(r"([LR]H = \{ )([-\d.eE+]+)(,)")
 WORD = re.compile(r'(Text\d+) = TextPlus \{.*?StyledText = Input \{ Value = "([^"]+)"')
+ANIMATION = re.compile(r"(?<!\w)(\w+) = (BezierSpline|XYPath)\s*\{")
 
 
 def shift_keys(text, shift):
@@ -102,6 +103,33 @@ def composition_rate(header, archive, sequence):
 
 def opacity_half(spline):
     return next((int(k[2]) for k in KEY.finditer(spline) if float(k[4]) >= .5), None)
+
+
+def word_animation_spans(graph, words):
+    animations = {m[1]: (m[2], m.end(), block_end(graph, m.end())) for m in ANIMATION.finditer(graph)}
+    spans = {name: (start, end) for name, (kind, start, end) in animations.items()
+             if kind == "BezierSpline" and re.fullmatch(r"Text\d+(?:Size|Opacity\d+)", name)}
+    supported = set(spans)
+    for tool, _ in words:
+        node = re.search(rf"(?<!\w){tool} = TextPlus \{{", graph)
+        center = re.search(r'\bCenter = Input \{ SourceOp = "(XYPath\d+)"',
+                           graph[node.end():block_end(graph, node.end())])
+        if center is None or center[1] not in animations:
+            continue
+        path = center[1]
+        kind, start, end = animations[path]
+        if kind != "XYPath":
+            continue
+        for axis, source in re.findall(r'\b([XY]) = Input \{ SourceOp = "(\w+)"', graph[start:end]):
+            if source == f"{tool}LayoutCenter{path}{axis}" and source in animations:
+                spline_kind, lo, hi = animations[source]
+                if spline_kind == "BezierSpline":
+                    spans[source] = (lo, hi)
+                    supported.add(source)
+                    supported.add(path)
+    if animations.keys() - supported:
+        raise ValueError("This look has unsupported animated controls: " + ", ".join(sorted(animations.keys() - supported)))
+    return spans
 
 
 def shared_entrance(graph, words):
@@ -201,13 +229,9 @@ def transform(source, alignment, destination, clip_count=None, track_name="SubAs
                         words = WORD.findall(graph)
                         if not words:
                             raise ValueError("Expected separate word Text+ layers")
-                        animation_tools = re.findall(r"(?<!\w)(\w+) = (?:BezierSpline|XYPath)\s*\{", graph)
-                        if any(not re.fullmatch(r"Text\d+(?:Size|Opacity\d+)", name)
-                               for name in animation_tools):
-                            raise ValueError("This look has animated controls beyond Text+ word size and opacity")
                         shared = shared_entrance(graph, words)
                         graph, repairs = (graph, []) if shared else repair_incomplete_entrances(graph, words)
-                        spans = {m[1]: (m.end(), block_end(graph, m.end())) for m in TOOL.finditer(graph)}
+                        spans = word_animation_spans(graph, words)
                         offsets = {}
                         old_start, old_length = int(clip.findtext("Start")), int(clip.findtext("Duration"))
                         for tool, word in words:

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.4
+
+- Preserve connected Text+ word-position animations and move their keyframes with the other word controls.
+
 ## 1.2.3 · 2026-11-30
 
 - Show the live caption count and time since the last alignment update on macOS and Windows.

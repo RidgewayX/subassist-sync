@@ -11,6 +11,20 @@ from tempfile import TemporaryDirectory
 
 
 class TimingTests(unittest.TestCase):
+    def test_word_motion_is_shifted_with_its_opacity(self):
+        from retime_subassist import word_animation_spans
+        graph = (
+            '{ Text4 = TextPlus { Inputs = { Center = Input { SourceOp = "XYPath1", Source = "Value", }, '
+            'StyledText = Input { Value = "word" }, } }, '
+            'XYPath1 = XYPath { Inputs = { Y = Input { SourceOp = "Text4LayoutCenterXYPath1Y", Source = "Value", }, } }, '
+            'Text4LayoutCenterXYPath1Y = BezierSpline { KeyFrames = { [12] = { 0.3 } } } }'
+        )
+        spans = word_animation_spans(graph, [("Text4", "word")])
+        start, end = spans["Text4LayoutCenterXYPath1Y"]
+        self.assertIn("[15] = { 0.3 }", shift_keys(graph[start:end], 3))
+        with self.assertRaises(ValueError):
+            word_animation_spans(graph.replace('SourceOp = "XYPath1"', 'SourceOp = "XYPath2"'), [("Text4", "word")])
+
     def test_static_word_group_keeps_shared_entrance(self):
         graph = '{ Text1 = TextPlus { StyledText = Input { Value = "Big" } }, Text2 = TextPlus { StyledText = Input { Value = "Pharma." } } }'
         composition = pack(b"", "Composition { FrameFormat = { Rate = 30 } }", graph)
