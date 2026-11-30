@@ -1,9 +1,6 @@
-# Windows 11 compatibility candidate
+# Windows 11 x64
 
-This adds x64 Windows support to the supplied Mac v1.0.0 source. It is not a
-claim that a real Windows Resolve project has passed end-to-end validation.
-The original timing engine, alignment logic, Mac installer, dependency lock
-and VERSION are retained. See MERGE-WINDOWS.md before combining workplace fixes.
+See [merge notes](MERGE-WINDOWS.md) before combining workplace fixes.
 
 ## Install
 
